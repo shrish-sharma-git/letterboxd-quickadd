@@ -150,7 +150,7 @@ test('google-detector excludes TV shows, people, books, and unrelated knowledge 
   assert.equal(detector.detectMovieFromDocument(cityDoc), null);
 });
 
-test('ui-injector prevents duplicate hosts and renders all required states', () => {
+test('ui-injector prevents duplicate hosts and renders dedicated card with all required states', () => {
   const doc = makeMovieKnowledgePanelDoc();
   const detection = detector.detectMovieFromDocument(doc);
   const actions = [];
@@ -161,9 +161,9 @@ test('ui-injector prevents duplicate hosts and renders all required states', () 
 
   const states = [
     [STATUS.CHECKING, 'Checking Letterboxd...'],
-    [STATUS.READY, '+ Add to Letterboxd'],
+    [STATUS.READY, 'Add to Watchlist'],
     [STATUS.ADDING, 'Adding...'],
-    [STATUS.IN_WATCHLIST, '✓ In Watchlist'],
+    [STATUS.IN_WATCHLIST, 'In Watchlist'],
     [STATUS.WATCHED, 'Watched'],
     [STATUS.AUTH_REQUIRED, 'Sign in to Letterboxd'],
     [STATUS.CHALLENGE_REQUIRED, 'Verify on Letterboxd'],
@@ -175,9 +175,15 @@ test('ui-injector prevents duplicate hosts and renders all required states', () 
     ctrl.mountOrUpdate(detection, {
       state,
       film: { title: 'Inception', year: 2010, slug: 'inception', url: 'https://letterboxd.com/film/inception/' },
+      query: detection.query,
     });
     assert.equal(doc.querySelectorAll('[data-lbqa-host="true"]').length, 1);
-    const btn = ctrl.getStateSnapshot().shadowRoot.querySelector('.lbqa-btn');
+    const shadow = ctrl.getStateSnapshot().shadowRoot;
+    assert.equal(shadow.querySelector('.lbqa-brand').textContent, 'LETTERBOXD QUICKADD');
+    assert.equal(shadow.querySelector('.lbqa-subtitle').textContent, 'Save movies to your watchlist');
+    assert.equal(shadow.querySelector('.lbqa-movie-title').textContent, 'Inception');
+    assert.equal(shadow.querySelector('.lbqa-movie-year').textContent, '2010');
+    const btn = shadow.querySelector('.lbqa-btn');
     assert.ok(btn.textContent.includes(expectedLabel), `Expected "${expectedLabel}" in "${btn.textContent}"`);
   }
 
@@ -274,7 +280,7 @@ test('content-main prevents duplicate network calls, handles panel replacement, 
   assert.equal(addMsgs.length, 1);
   assert.equal(addMsgs[0].payload.confirmedLowConfidence, true);
   assert.equal(controller.getSnapshot().view.state, STATUS.ADDED);
-  assert.ok(shadow.querySelector('.lbqa-btn').textContent.includes('✓ In Watchlist'));
+  assert.ok(shadow.querySelector('.lbqa-btn').textContent.includes('In Watchlist'));
   assert.ok(shadow.querySelector('.lbqa-toast').textContent.includes('Added Dune (2021)'));
 
   controller.stop();
@@ -556,17 +562,17 @@ test('regression: complete return-to-Google flow updates Verify on Letterboxd to
   assert.equal(openTabs.length, 1);
   assert.equal(openTabs[0].url, `${URLS.FILM_BASE}dune/`);
 
-  // 3. Return to Google Search tab -> visibility/focus triggers recheck -> updates to + Add to Letterboxd
+  // 3. Return to Google Search tab -> visibility/focus triggers recheck -> updates to Add to Watchlist
   controller.onVisibilityOrFocus();
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(controller.getSnapshot().view.state, STATUS.READY);
-  assert.ok(shadow.querySelector('.lbqa-btn').textContent.includes('+ Add to Letterboxd'));
+  assert.ok(shadow.querySelector('.lbqa-btn').textContent.includes('Add to Watchlist'));
 
-  // 4. Click + Add to Letterboxd -> adds via PATCH + verifies -> transitions to ✓ In Watchlist
+  // 4. Click Add to Watchlist -> adds via PATCH + verifies -> transitions to In Watchlist
   shadow.querySelector('.lbqa-btn').click();
   await new Promise((r) => setTimeout(r, 10));
   assert.equal(controller.getSnapshot().view.state, STATUS.ADDED);
-  assert.ok(shadow.querySelector('.lbqa-btn').textContent.includes('✓ In Watchlist'));
+  assert.ok(shadow.querySelector('.lbqa-btn').textContent.includes('In Watchlist'));
   assert.equal(inWatchlist, true);
 
   controller.stop();
@@ -617,7 +623,7 @@ test('regression: UI transitions to Retry (never In Watchlist) when post-add ver
 
   await controller.evaluatePage();
   const shadow = controller.getSnapshot().ui.shadowRoot;
-  assert.ok(shadow.querySelector('.lbqa-btn').textContent.includes('+ Add to Letterboxd'));
+  assert.ok(shadow.querySelector('.lbqa-btn').textContent.includes('Add to Watchlist'));
 
   shadow.querySelector('.lbqa-btn').click();
   await new Promise((r) => setTimeout(r, 0));
@@ -626,6 +632,198 @@ test('regression: UI transitions to Retry (never In Watchlist) when post-add ver
   assert.ok(shadow.querySelector('.lbqa-btn').textContent.includes('Retry'));
   assert.ok(!shadow.querySelector('.lbqa-btn').textContent.includes('In Watchlist'));
   assert.ok(shadow.querySelector('.lbqa-toast').textContent.includes('did not persist'));
+
+  controller.stop();
+});
+
+test('regression: card injects below Ratings and above Release date / Director inside #rhs (never beside title)', () => {
+  // Layout with separate top header title + #rhs Knowledge Panel containing About, Ratings, Release date, Director
+  const doc = new MockDocument();
+  const topHeader = buildEl(doc, 'div', { class: 'kp-header', 'data-attrid': 'kc:/film/film' }, '', [
+    buildEl(doc, 'div', { 'data-attrid': 'title' }, 'Dune'),
+    buildEl(doc, 'div', { 'data-attrid': 'subtitle' }, '1984 ‧ Sci-fi/Adventure ‧ 2h 17m'),
+  ]);
+  doc.body.appendChild(topHeader);
+
+  const aboutSection = buildEl(doc, 'div', { 'data-attrid': 'description' }, 'Paul Atreides leads nomadic tribes...');
+  const ratingsSection = buildEl(doc, 'div', { 'data-attrid': 'kc:/film/film:reviews' }, '', [
+    buildEl(doc, 'a', { href: 'https://www.imdb.com/title/tt0087182/' }, '6.3/10 IMDb'),
+    buildEl(doc, 'a', { href: 'https://www.rottentomatoes.com/m/dune' }, '37% Rotten Tomatoes'),
+  ]);
+  const releaseSection = buildEl(doc, 'div', { 'data-attrid': 'kc:/film/film:release_date' }, 'Release date: December 14, 1984');
+  const directorSection = buildEl(doc, 'div', { 'data-attrid': 'kc:/film/film:director' }, '', [
+    buildEl(doc, 'a', { href: '#' }, 'David Lynch'),
+  ]);
+
+  const kpWhole = buildEl(doc, 'div', { class: 'kp-wholepage' }, '', [
+    aboutSection,
+    ratingsSection,
+    releaseSection,
+    directorSection,
+  ]);
+  const rhs = buildEl(doc, 'div', { id: 'rhs' }, '', [kpWhole]);
+  doc.body.appendChild(rhs);
+
+  const detected = detector.detectMovieFromDocument(doc);
+  assert.ok(detected);
+  assert.equal(detected.insertion.placement, 'below_ratings');
+
+  const ctrl = ui.createUiController({ doc });
+  ctrl.mountOrUpdate(detected, {
+    state: STATUS.READY,
+    film: { title: 'Dune', year: 1984, slug: 'dune', url: 'https://letterboxd.com/film/dune/' },
+    query: detected.query,
+  });
+
+  // Verify host lives inside #rhs kpWhole directly between ratingsSection and releaseSection
+  const children = kpWhole.children;
+  assert.equal(children[1], ratingsSection);
+  assert.equal(children[2].getAttribute('data-lbqa-host'), 'true');
+  assert.equal(children[3], releaseSection);
+  assert.equal(topHeader.querySelector('[data-lbqa-host="true"]'), null);
+
+  // Fallback check: when Ratings section is removed, places directly above Release date / Director
+  ctrl.unmount();
+  ratingsSection.remove();
+  const detectedNoRatings = detector.detectMovieFromDocument(doc);
+  assert.equal(detectedNoRatings.insertion.placement, 'above_info_cards');
+  ctrl.mountOrUpdate(detectedNoRatings, {
+    state: STATUS.READY,
+    film: { title: 'Dune', year: 1984, slug: 'dune', url: 'https://letterboxd.com/film/dune/' },
+    query: detectedNoRatings.query,
+  });
+  const noRatingsChildren = kpWhole.children;
+  assert.equal(noRatingsChildren[0], aboutSection);
+  assert.equal(noRatingsChildren[1].getAttribute('data-lbqa-host'), 'true');
+  assert.equal(noRatingsChildren[2], releaseSection);
+
+  ctrl.unmount();
+});
+
+test('phase 2 micro-UX: button element persists across state changes, manages aria-busy, reduced-motion, and toast lifecycle', async () => {
+  const doc = makeMovieKnowledgePanelDoc();
+  const detected = detector.detectMovieFromDocument(doc);
+  const ctrl = ui.createUiController({ doc });
+
+  // 1. Checking -> spinner + aria-busy + disabled
+  ctrl.mountOrUpdate(detected, { state: STATUS.CHECKING, query: detected.query });
+  const shadow = ctrl.getStateSnapshot().shadowRoot;
+  const styleText = shadow.querySelector('style').textContent;
+  assert.ok(styleText.includes('prefers-reduced-motion: reduce'));
+  assert.ok(styleText.includes(':focus-visible'));
+
+  const btn = shadow.querySelector('.lbqa-btn');
+  assert.equal(btn.disabled, true);
+  assert.equal(btn.getAttribute('aria-busy'), 'true');
+  assert.ok(shadow.querySelector('.lbqa-spinner'));
+
+  // 2. Ready -> same button instance reused, aria-busy removed, SVG icon shown
+  ctrl.mountOrUpdate(detected, {
+    state: STATUS.READY,
+    film: { title: 'Inception', year: 2010, slug: 'inception', url: 'https://letterboxd.com/film/inception/' },
+    query: detected.query,
+  });
+  assert.equal(shadow.querySelector('.lbqa-btn'), btn);
+  assert.equal(btn.disabled, false);
+  assert.equal(btn.getAttribute('aria-busy'), null);
+  assert.equal(shadow.querySelector('.lbqa-spinner'), null);
+  assert.ok(shadow.querySelector('.lbqa-icon'));
+
+  // 3. Added with short auto-dismiss toast -> renders status toast then auto-dismisses
+  ctrl.mountOrUpdate(detected, {
+    state: STATUS.ADDED,
+    film: { title: 'Inception', year: 2010, slug: 'inception', url: 'https://letterboxd.com/film/inception/' },
+    query: detected.query,
+    toast: {
+      kind: 'success',
+      text: 'Added Inception (2010) to your watchlist.',
+      linkUrl: 'https://letterboxd.com/film/inception/',
+      linkLabel: 'Open',
+      autoDismissMs: 25,
+    },
+  });
+  assert.equal(shadow.querySelector('.lbqa-toast').getAttribute('aria-live'), 'polite');
+  await new Promise((r) => setTimeout(r, 45));
+  assert.equal(shadow.querySelector('.lbqa-toast'), null);
+
+  // 4. Manual toast close button dismisses immediately
+  ctrl.mountOrUpdate(detected, {
+    state: STATUS.ERROR,
+    query: detected.query,
+    message: 'Temporary error',
+  });
+  assert.ok(shadow.querySelector('.lbqa-toast'));
+  shadow.querySelector('.lbqa-toast-close').click();
+  assert.equal(shadow.querySelector('.lbqa-toast'), null);
+
+  ctrl.unmount();
+});
+
+test('phase 2 micro-UX: rapid double-click while Adding cannot trigger duplicate watchlist additions', async () => {
+  const doc = makeMovieKnowledgePanelDoc();
+  let addCalls = 0;
+  let resolveAdd;
+
+  const controller = createContentController({
+    doc,
+    win: {
+      MutationObserver: null,
+      addEventListener() {},
+      removeEventListener() {},
+      getComputedStyle: () => ({ backgroundColor: 'rgb(32, 33, 36)' }),
+    },
+    sendMessage: async (msg) => {
+      if (msg.type === MSG.CHECK_MOVIE) {
+        return {
+          ok: true,
+          status: STATUS.READY,
+          film: {
+            title: 'Inception',
+            year: 2010,
+            slug: 'inception',
+            productionUid: 'film:34722',
+            lid: '1skk',
+            url: 'https://letterboxd.com/film/inception/',
+          },
+        };
+      }
+      if (msg.type === MSG.ADD_TO_WATCHLIST) {
+        addCalls++;
+        return new Promise((r) => {
+          resolveAdd = r;
+        });
+      }
+      return { ok: true };
+    },
+  });
+
+  await controller.evaluatePage();
+  const shadow = controller.getSnapshot().ui.shadowRoot;
+  const btn = shadow.querySelector('.lbqa-btn');
+
+  // Click once -> transitions immediately to ADDING (disabled)
+  btn.click();
+  assert.equal(controller.getSnapshot().view.state, STATUS.ADDING);
+  assert.equal(btn.disabled, true);
+
+  // Second click and programmatic handler call while ADDING must be ignored
+  btn.click();
+  await controller.handleUiAction({
+    type: 'primary_click',
+    state: STATUS.READY,
+    film: controller.getSnapshot().view.film,
+  });
+  assert.equal(addCalls, 1);
+
+  resolveAdd({
+    ok: true,
+    status: STATUS.ADDED,
+    verified: true,
+    film: controller.getSnapshot().view.film,
+    message: 'Added Inception (2010) to your Letterboxd watchlist.',
+  });
+  await new Promise((r) => setTimeout(r, 0));
+  assert.equal(controller.getSnapshot().view.state, STATUS.ADDED);
 
   controller.stop();
 });

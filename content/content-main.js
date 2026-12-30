@@ -35,14 +35,108 @@
     detector = root.LBQA.detector,
     uiFactory = root.LBQA.ui?.createUiController,
     constants = root.LBQA,
+    storageSync = typeof chrome !== 'undefined' ? chrome.storage?.sync : null,
+    storageOnChanged = typeof chrome !== 'undefined' ? chrome.storage?.onChanged : null,
   } = {}) {
-    const { MSG, STATUS, URLS, debugLog = () => {} } = constants;
+    const {
+      MSG,
+      STATUS,
+      URLS,
+      STORAGE_KEYS = { ENABLED: 'lbqa_enabled' },
+      debugLog = () => {},
+    } = constants;
+    const enabledKey = STORAGE_KEYS.ENABLED || 'lbqa_enabled';
 
     let currentDetection = null;
     let currentView = null;
     let requestCounter = 0;
     let debounceTimer = null;
     let observer = null;
+    let started = false;
+    let enabled = true;
+    let enabledLoaded = !storageSync || typeof storageSync.get !== 'function';
+    let enabledLoadPromise = null;
+
+    function loadEnabledState() {
+      if (enabledLoaded) {
+        return Promise.resolve(enabled);
+      }
+      if (!storageSync || typeof storageSync.get !== 'function') {
+        enabled = true;
+        enabledLoaded = true;
+        return Promise.resolve(true);
+      }
+      if (enabledLoadPromise) {
+        return enabledLoadPromise;
+      }
+
+      enabledLoadPromise = new Promise((resolve) => {
+        try {
+          let settled = false;
+          const finish = (items) => {
+            if (settled) return;
+            settled = true;
+            enabled = items?.[enabledKey] !== false;
+            enabledLoaded = true;
+            enabledLoadPromise = null;
+            resolve(enabled);
+          };
+
+          const maybePromise = storageSync.get({ [enabledKey]: true }, (items) => {
+            finish(items);
+          });
+          if (maybePromise && typeof maybePromise.then === 'function') {
+            maybePromise.then(finish, () => finish({ [enabledKey]: true }));
+          }
+        } catch {
+          enabled = true;
+          enabledLoaded = true;
+          enabledLoadPromise = null;
+          resolve(true);
+        }
+      });
+
+      return enabledLoadPromise;
+    }
+
+    function unmountAndReset() {
+      requestCounter++;
+      if (debounceTimer) {
+        clearTimeout(debounceTimer);
+        debounceTimer = null;
+      }
+      currentDetection = null;
+      currentView = null;
+      ui.unmount();
+    }
+
+    function applyEnabledState(nextEnabled) {
+      const normalized = nextEnabled !== false;
+      const changed = normalized !== enabled || !enabledLoaded;
+      enabled = normalized;
+      enabledLoaded = true;
+
+      if (!enabled) {
+        unmountAndReset();
+        return;
+      }
+
+      if (changed && started) {
+        evaluatePage({ force: true }).catch((err) => {
+          console.error('[Letterboxd QuickAdd] Evaluation error after enable:', err);
+        });
+      }
+    }
+
+    function handleStorageChange(changes, areaName) {
+      if (areaName && areaName !== 'sync') {
+        return;
+      }
+      if (!changes || !(enabledKey in changes)) {
+        return;
+      }
+      applyEnabledState(changes[enabledKey]?.newValue !== false);
+    }
 
     const ui = uiFactory({
       doc,
@@ -53,11 +147,12 @@
       },
     });
 
-    function buildViewFromResponse(res) {
+    function buildViewFromResponse(res, query = currentDetection?.query || null) {
       if (!res) {
         return {
           state: STATUS.ERROR,
           film: null,
+          query,
           message: 'No response from Letterboxd QuickAdd background worker.',
         };
       }
@@ -66,6 +161,7 @@
         return {
           state: STATUS.AUTH_REQUIRED,
           film: res.film || null,
+          query,
           message: res.message || 'Please sign in to Letterboxd.',
         };
       }
@@ -75,6 +171,7 @@
           return {
             state: STATUS.ERROR,
             film: null,
+            query,
             message:
               res.message ||
               'Could not verify film on Letterboxd. Click Retry to try again.',
@@ -83,6 +180,7 @@
         return {
           state: STATUS.CHALLENGE_REQUIRED,
           film: res.film,
+          query,
           message: res.message || 'Verify your browser session on this Letterboxd film page.',
         };
       }
@@ -91,6 +189,7 @@
         return {
           state: STATUS.NOT_FOUND,
           film: res.film || null,
+          query,
           message: res.message || 'Film not found on Letterboxd.',
         };
       }
@@ -99,6 +198,7 @@
         return {
           state: STATUS.LOW_CONFIDENCE,
           film: res.film || null,
+          query,
           message: res.message || '',
           confirmationDismissed: false,
         };
@@ -108,6 +208,7 @@
         return {
           state: STATUS.IN_WATCHLIST,
           film: res.film || null,
+          query,
           message: res.message || '',
           toast: res.alreadyInWatchlist
             ? {
@@ -125,6 +226,7 @@
         return {
           state: STATUS.ADDED,
           film: res.film || null,
+          query,
           message: res.message || '',
           toast: {
             kind: 'success',
@@ -140,6 +242,7 @@
         return {
           state: STATUS.WATCHED,
           film: res.film || null,
+          query,
           message: res.message || '',
         };
       }
@@ -148,6 +251,7 @@
         return {
           state: STATUS.READY,
           film: res.film || null,
+          query,
           message: '',
         };
       }
@@ -155,6 +259,7 @@
       return {
         state: STATUS.ERROR,
         film: res.film || null,
+        query,
         message: res.message || res.error || 'Could not reach Letterboxd.',
       };
     }
@@ -165,6 +270,7 @@
       currentView = {
         state: STATUS.CHECKING,
         film: { title: detection.query.title, year: detection.query.year },
+        query: detection.query,
         message: '',
       };
       ui.mountOrUpdate(detection, currentView);
@@ -189,12 +295,17 @@
         return;
       }
 
-      currentView = buildViewFromResponse(response);
+      if (response?.disabled || response?.reason === 'extension_disabled' || !enabled) {
+        unmountAndReset();
+        return;
+      }
+
+      currentView = buildViewFromResponse(response, detection.query);
       ui.mountOrUpdate(detection, currentView);
     }
 
     async function performAdd(film, { confirmedLowConfidence = false } = {}) {
-      if (!currentDetection || !film?.slug) {
+      if (!currentDetection || !film?.slug || currentView?.state === STATUS.ADDING) {
         return;
       }
       const token = ++requestCounter;
@@ -203,6 +314,7 @@
       currentView = {
         state: STATUS.ADDING,
         film,
+        query: currentDetection.query,
         message: '',
       };
       ui.mountOrUpdate(currentDetection, currentView);
@@ -224,7 +336,12 @@
         return;
       }
 
-      const nextView = buildViewFromResponse(response);
+      if (response?.disabled || response?.reason === 'extension_disabled' || !enabled) {
+        unmountAndReset();
+        return;
+      }
+
+      const nextView = buildViewFromResponse(response, currentDetection.query);
       debugLog('content-main', 'final UI status after add', {
         title: film.title,
         productionUid: film.productionUid,
@@ -234,7 +351,7 @@
         nextView.toast = {
           kind: 'error',
           text: nextView.message,
-          autoDismissMs: 5000,
+          autoDismissMs: 6000,
         };
       }
       currentView = nextView;
@@ -315,6 +432,16 @@
     }
 
     async function evaluatePage({ force = false } = {}) {
+      if (!enabledLoaded) {
+        await loadEnabledState();
+      }
+      if (!enabled) {
+        if (currentDetection || ui.getStateSnapshot().mounted) {
+          unmountAndReset();
+        }
+        return;
+      }
+
       const detection = detector.detectMovieFromDocument(doc);
       if (!detection) {
         if (currentDetection) {
@@ -342,6 +469,9 @@
     }
 
     function scheduleEvaluate() {
+      if (enabledLoaded && !enabled) {
+        return;
+      }
       if (debounceTimer) {
         clearTimeout(debounceTimer);
       }
@@ -354,6 +484,9 @@
     }
 
     function onVisibilityOrFocus() {
+      if (enabledLoaded && !enabled) {
+        return;
+      }
       if (doc.visibilityState && doc.visibilityState !== 'visible') {
         return;
       }
@@ -372,9 +505,29 @@
     }
 
     function start() {
-      evaluatePage().catch((err) => {
-        console.error('[Letterboxd QuickAdd] Initial evaluation error:', err);
-      });
+      started = true;
+
+      if (storageOnChanged && typeof storageOnChanged.addListener === 'function') {
+        storageOnChanged.addListener(handleStorageChange);
+      }
+
+      if (enabledLoaded) {
+        if (enabled) {
+          evaluatePage().catch((err) => {
+            console.error('[Letterboxd QuickAdd] Initial evaluation error:', err);
+          });
+        }
+      } else {
+        loadEnabledState()
+          .then((isEnabled) => {
+            if (started && isEnabled) {
+              return evaluatePage();
+            }
+          })
+          .catch((err) => {
+            console.error('[Letterboxd QuickAdd] Initial evaluation error:', err);
+          });
+      }
 
       if (typeof win.MutationObserver === 'function' && doc.body) {
         observer = new win.MutationObserver(() => {
@@ -392,6 +545,7 @@
     }
 
     function stop() {
+      started = false;
       if (debounceTimer) {
         clearTimeout(debounceTimer);
         debounceTimer = null;
@@ -406,6 +560,9 @@
       if (typeof win.removeEventListener === 'function') {
         win.removeEventListener('focus', onVisibilityOrFocus);
       }
+      if (storageOnChanged && typeof storageOnChanged.removeListener === 'function') {
+        storageOnChanged.removeListener(handleStorageChange);
+      }
       ui.unmount();
     }
 
@@ -417,6 +574,7 @@
       onVisibilityOrFocus,
       getSnapshot() {
         return {
+          enabled,
           detection: currentDetection,
           view: currentView,
           ui: ui.getStateSnapshot(),

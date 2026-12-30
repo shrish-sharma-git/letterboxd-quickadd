@@ -212,28 +212,117 @@
     return null;
   }
 
-  function findInsertionTarget(panelRoot, titleEl, subtitleEl) {
-    const watchAction =
-      panelRoot.querySelector('[data-attrid*="watchlist"]') ||
-      panelRoot.querySelector('button[aria-label*="Want to watch" i]') ||
-      panelRoot.querySelector('[role="button"][aria-label*="Want to watch" i]');
+  function resolveEffectivePanel(doc, panelRoot) {
+    const rhsWhole =
+      doc.querySelector('#rhs .kp-wholepage') ||
+      doc.querySelector('#rhs [role="complementary"]') ||
+      doc.querySelector('#rhs');
+    return rhsWhole || panelRoot;
+  }
 
-    if (watchAction) {
-      const actionBar = watchAction.closest('[data-attrid], .kp-header, div') || watchAction.parentElement;
-      if (actionBar) {
-        return { anchorEl: actionBar, position: 'after' };
+  function findSectionBlock(node, effectivePanel, titleEl, forbiddenSelector) {
+    if (!node || node === effectivePanel) {
+      return null;
+    }
+
+    let cur = node;
+    while (cur.parentElement && cur.parentElement !== effectivePanel) {
+      const parent = cur.parentElement;
+      if (titleEl && parent.contains(titleEl)) {
+        break;
+      }
+      if (forbiddenSelector && typeof parent.querySelector === 'function' && parent.querySelector(forbiddenSelector)) {
+        break;
+      }
+      cur = parent;
+    }
+
+    if (cur === effectivePanel || (titleEl && cur.contains(titleEl))) {
+      return null;
+    }
+    return cur;
+  }
+
+  function findRatingsAnchor(effectivePanel, titleEl) {
+    const explicitRatings =
+      effectivePanel.querySelector('[data-attrid="kc:/film/film:reviews"]') ||
+      effectivePanel.querySelector('[data-attrid*="reviews"]') ||
+      effectivePanel.querySelector('[data-attrid*="rating"]') ||
+      effectivePanel.querySelector('[data-attrid*="critic"]');
+
+    const ratingLink =
+      effectivePanel.querySelector('a[href*="rottentomatoes.com/m/"]') ||
+      effectivePanel.querySelector('a[href*="metacritic.com/movie/"]') ||
+      effectivePanel.querySelector('a[href*="imdb.com/title/tt"]');
+
+    const candidate = explicitRatings || ratingLink;
+    if (!candidate) {
+      return null;
+    }
+
+    const forbidden =
+      '[data-attrid*="release_date"], [data-attrid*="initial_release"], [data-attrid*="director"], [data-attrid*="directed_by"]';
+    return findSectionBlock(candidate, effectivePanel, titleEl, forbidden);
+  }
+
+  function findInfoCardsAnchor(effectivePanel, titleEl) {
+    const infoNode =
+      effectivePanel.querySelector('[data-attrid*="release_date"]') ||
+      effectivePanel.querySelector('[data-attrid*="initial_release"]') ||
+      effectivePanel.querySelector('[data-attrid*="director"]') ||
+      effectivePanel.querySelector('[data-attrid*="directed_by"]');
+
+    if (!infoNode) {
+      return null;
+    }
+
+    const forbidden =
+      '[data-attrid*="reviews"], [data-attrid*="rating"], [data-attrid*="description"], [data-attrid*="watchlist"]';
+    return findSectionBlock(infoNode, effectivePanel, titleEl, forbidden);
+  }
+
+  function findInsertionTarget(doc, panelRoot, titleEl, subtitleEl) {
+    const effectivePanel = resolveEffectivePanel(doc, panelRoot);
+
+    // 1. Preferred: directly below the Ratings section (which sits above Release date / Director)
+    const ratingsBlock = findRatingsAnchor(effectivePanel, titleEl);
+    if (ratingsBlock && ratingsBlock.parentElement) {
+      return { containerEl: effectivePanel, anchorEl: ratingsBlock, position: 'after', placement: 'below_ratings' };
+    }
+
+    // 2. Directly above Release date / Director fact cards
+    const infoBlock = findInfoCardsAnchor(effectivePanel, titleEl);
+    if (infoBlock && infoBlock.parentElement) {
+      return { containerEl: effectivePanel, anchorEl: infoBlock, position: 'before', placement: 'above_info_cards' };
+    }
+
+    // 3. After Watchlist / About description block inside the right-hand panel (never beside title)
+    const watchOrDesc =
+      effectivePanel.querySelector('[data-attrid*="watchlist"]') ||
+      effectivePanel.querySelector('button[aria-label*="Want to watch" i]') ||
+      effectivePanel.querySelector('[role="button"][aria-label*="Want to watch" i]') ||
+      effectivePanel.querySelector('[data-attrid="description"]');
+
+    if (watchOrDesc) {
+      const block = findSectionBlock(watchOrDesc, effectivePanel, titleEl, null) || watchOrDesc;
+      if (block && block !== effectivePanel && block.parentElement && (!titleEl || !block.contains(titleEl))) {
+        return { containerEl: effectivePanel, anchorEl: block, position: 'after', placement: 'panel_section_fallback' };
       }
     }
 
-    if (subtitleEl && subtitleEl.parentElement) {
-      return { anchorEl: subtitleEl, position: 'after' };
+    // 4. Below Knowledge Panel header / subtitle block, or prepended cleanly inside effectivePanel
+    const headerBlock =
+      (subtitleEl && subtitleEl.closest?.('.kp-header')) ||
+      (titleEl && titleEl.closest?.('.kp-header'));
+    if (headerBlock && headerBlock.parentElement && effectivePanel.contains(headerBlock)) {
+      return { containerEl: effectivePanel, anchorEl: headerBlock, position: 'after', placement: 'below_header' };
     }
 
-    if (titleEl && titleEl.parentElement) {
-      return { anchorEl: titleEl, position: 'after' };
+    if (subtitleEl && subtitleEl.parentElement && effectivePanel.contains(subtitleEl) && (!titleEl || !subtitleEl.contains(titleEl))) {
+      return { containerEl: effectivePanel, anchorEl: subtitleEl, position: 'after', placement: 'below_subtitle' };
     }
 
-    return { anchorEl: panelRoot, position: 'prepend' };
+    return { containerEl: effectivePanel, anchorEl: effectivePanel, position: 'prepend', placement: 'panel_prepend' };
   }
 
   /**
@@ -271,22 +360,29 @@
       return null;
     }
 
-    // Extract film identifiers from Knowledge Panel links first, then targeted organic film links (title-guarded)
+    // Extract film identifiers from Knowledge Panel & right-hand panel links first, then targeted organic film links
+    const effectivePanel = resolveEffectivePanel(doc, panelRoot);
     const panelIds = extractIdentifiersFromAnchors(
       panelRoot.querySelectorAll('a[href]'),
       title,
       false
     );
+    const rhsIds =
+      effectivePanel !== panelRoot
+        ? extractIdentifiersFromAnchors(effectivePanel.querySelectorAll('a[href]'), title, false)
+        : { letterboxdSlug: null, imdbId: null, tmdbId: null };
     const searchAnchors = doc.querySelectorAll(
       '#search a[href*="letterboxd.com/film/"], #search a[href*="imdb.com/title/tt"], #search a[href*="themoviedb.org/movie/"], #rso a[href*="letterboxd.com/film/"], #rso a[href*="imdb.com/title/tt"], #rso a[href*="themoviedb.org/movie/"]'
     );
     const searchIds = extractIdentifiersFromAnchors(searchAnchors, title, true);
 
-    const letterboxdSlug = panelIds.letterboxdSlug || searchIds.letterboxdSlug;
-    const imdbId = panelIds.imdbId || searchIds.imdbId;
-    const tmdbId = panelIds.tmdbId || searchIds.tmdbId;
+    const letterboxdSlug = panelIds.letterboxdSlug || rhsIds.letterboxdSlug || searchIds.letterboxdSlug;
+    const imdbId = panelIds.imdbId || rhsIds.imdbId || searchIds.imdbId;
+    const tmdbId = panelIds.tmdbId || rhsIds.tmdbId || searchIds.tmdbId;
 
-    const hasFilmAttrid = hasAttridPrefix(panelRoot, ['kc:/film/']);
+    const hasFilmAttrid =
+      hasAttridPrefix(panelRoot, ['kc:/film/']) ||
+      (effectivePanel !== panelRoot && hasAttridPrefix(effectivePanel, ['kc:/film/']));
     const hasFilmSubtitle =
       POSITIVE_FILM_SUBTITLE_RE.test(subtitleText) ||
       (YEAR_RE.test(subtitleText) && RUNTIME_PATTERN_RE.test(subtitleText));
@@ -294,10 +390,15 @@
       panelIds.letterboxdSlug ||
         panelIds.imdbId ||
         panelIds.tmdbId ||
-        panelRoot.querySelector('a[href*="rottentomatoes.com/m/"], a[href*="metacritic.com/movie/"]')
+        rhsIds.letterboxdSlug ||
+        rhsIds.imdbId ||
+        rhsIds.tmdbId ||
+        panelRoot.querySelector('a[href*="rottentomatoes.com/m/"], a[href*="metacritic.com/movie/"]') ||
+        effectivePanel.querySelector('a[href*="rottentomatoes.com/m/"], a[href*="metacritic.com/movie/"]')
     );
     const hasWatchlistControl = Boolean(
-      panelRoot.querySelector('button[aria-label*="Want to watch" i], [role="button"][aria-label*="Want to watch" i]')
+      panelRoot.querySelector('button[aria-label*="Want to watch" i], [role="button"][aria-label*="Want to watch" i]') ||
+        effectivePanel.querySelector('button[aria-label*="Want to watch" i], [role="button"][aria-label*="Want to watch" i]')
     );
 
     // Require at least one positive movie signal to prevent injecting on unrelated Knowledge Panels
@@ -305,9 +406,13 @@
       return null;
     }
 
-    const year = extractReleaseYear(panelRoot, subtitleText) ?? headingYear;
-    const director = extractDirector(panelRoot);
-    const insertion = findInsertionTarget(panelRoot, titleEl, subtitleEl);
+    const year =
+      extractReleaseYear(panelRoot, subtitleText) ??
+      (effectivePanel !== panelRoot ? extractReleaseYear(effectivePanel, subtitleText) : null) ??
+      headingYear;
+    const director =
+      extractDirector(panelRoot) || (effectivePanel !== panelRoot ? extractDirector(effectivePanel) : null);
+    const insertion = findInsertionTarget(doc, panelRoot, titleEl, subtitleEl);
 
     const query = {
       title,

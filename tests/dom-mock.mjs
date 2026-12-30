@@ -134,6 +134,7 @@ export class MockElement {
     this.shadowRoot = null;
     this._textContent = '';
     this.disabled = false;
+    this.hidden = false;
     this.type = '';
     this.title = '';
   }
@@ -193,6 +194,10 @@ export class MockElement {
 
   setAttribute(name, value) {
     this.attributes.set(name, String(value));
+  }
+
+  removeAttribute(name) {
+    this.attributes.delete(name);
   }
 
   getAttribute(name) {
@@ -324,8 +329,17 @@ export class MockDocument {
     return new MockElement(tag, this);
   }
 
+  createElementNS(_ns, tag) {
+    return new MockElement(tag, this);
+  }
+
   querySelector(selector) {
     return this.documentElement.querySelector(selector);
+  }
+
+  getElementById(id) {
+    if (!id) return null;
+    return this.documentElement.querySelector(`#${id}`);
   }
 
   querySelectorAll(selector) {
