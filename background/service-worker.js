@@ -1,10 +1,9 @@
 /**
  * MV3 background service worker for Letterboxd QuickAdd.
- * Handles lifecycle setup, scoped DNR rule registration, popup status, and typed message routing.
+ * Handles popup status, extension enable/disable state, and typed message routing.
  */
 
 import '../shared/constants.js';
-import { ensureSessionNetRules, getNetRulesStatus } from './net-rules.js';
 import { checkMovieStatus, addFilmToWatchlist } from './letterboxd-client.js';
 import { createLetterboxdBridgeClient } from './letterboxd-bridge-client.js';
 
@@ -13,7 +12,7 @@ const { MSG, STATUS, URLS, STORAGE_KEYS } = globalThis.LBQA;
 function isAllowedExternalUrl(rawUrl) {
   try {
     const parsed = new URL(rawUrl);
-    return parsed.origin === URLS.ORIGIN;
+    return parsed.origin === URLS.ORIGIN || parsed.href === URLS.SUPPORT;
   } catch {
     return false;
   }
@@ -26,8 +25,6 @@ export function createMessageRouter({
   bridgeStatusFn = null,
   checkMovieFn = checkMovieStatus,
   addFilmFn = addFilmToWatchlist,
-  ensureRulesFn = ensureSessionNetRules,
-  getRulesStatusFn = getNetRulesStatus,
   getManifestFn = () => (typeof chrome !== 'undefined' ? chrome.runtime?.getManifest?.() || {} : {}),
 } = {}) {
   const defaultBridgeClient = bridgeStatusFn ? null : createLetterboxdBridgeClient();
@@ -79,20 +76,11 @@ export function createMessageRouter({
 
     switch (message.type) {
       case MSG.PING: {
-        await ensureRulesFn();
-        const dnr = await getRulesStatusFn();
         return {
           ok: true,
           extensionId,
           version: getManifestFn().version,
-          dnrReady: dnr.activeRuleCount === dnr.expectedRuleCount,
         };
-      }
-
-      case MSG.GET_NET_RULES_STATUS: {
-        await ensureRulesFn();
-        const dnr = await getRulesStatusFn();
-        return { ok: true, dnr };
       }
 
       case MSG.GET_POPUP_STATUS: {
@@ -124,7 +112,7 @@ export function createMessageRouter({
             message: enabled ? 'Active on Google Search' : 'Disabled on Google Search',
           },
           manifest: {
-            version: manifest.version || '0.1.0',
+            version: manifest.version || '1.0.0',
             description: manifest.description || 'Add movies to your Letterboxd watchlist from Google Search.',
           },
         };
@@ -157,7 +145,6 @@ export function createMessageRouter({
             message: 'Letterboxd QuickAdd is disabled.',
           };
         }
-        await ensureRulesFn();
         const query = message.payload?.query ?? message.payload;
         const options = message.payload?.options ?? {};
         return checkMovieFn(query, options);
@@ -172,14 +159,13 @@ export function createMessageRouter({
             message: 'Letterboxd QuickAdd is disabled.',
           };
         }
-        await ensureRulesFn();
         return addFilmFn(message.payload);
       }
 
       case MSG.OPEN_URL: {
         const targetUrl = message.payload?.url;
         if (!isAllowedExternalUrl(targetUrl)) {
-          return { ok: false, error: 'Blocked non-Letterboxd URL.' };
+          return { ok: false, error: 'Blocked disallowed external URL.' };
         }
         if (!tabsApi?.create) {
           return { ok: false, error: 'Tabs API unavailable.' };
@@ -202,18 +188,6 @@ export function createMessageRouter({
 
 if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
   const router = createMessageRouter();
-
-  chrome.runtime.onInstalled?.addListener(() => {
-    ensureSessionNetRules().catch((err) => {
-      console.error('[Letterboxd QuickAdd] Failed to install DNR session rules:', err);
-    });
-  });
-
-  chrome.runtime.onStartup?.addListener(() => {
-    ensureSessionNetRules().catch((err) => {
-      console.error('[Letterboxd QuickAdd] Failed to refresh DNR session rules on startup:', err);
-    });
-  });
 
   chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     router

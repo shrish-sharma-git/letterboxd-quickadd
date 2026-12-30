@@ -1,10 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Letterboxd QuickAdd",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "Add movies directly to your Letterboxd watchlist from Google Search.",
   "permissions": [
-    "declarativeNetRequestWithHostAccess",
     "storage"
   ],
   "host_permissions": [

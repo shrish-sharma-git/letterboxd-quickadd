@@ -12,8 +12,7 @@
 |  - content/google-detector.js     |     CHECK_MOVIE / ADD_TO_WATCHLIST      |  - background/service-worker.js    |
 |  - content/ui-injector.js         |     OPEN_URL                            |  - background/letterboxd-client.js |
 |  - content/content-main.js        |                                         |  - background/letterboxd-parsers.js|
-+-----------------------------------+                                         |  - background/net-rules.js         |
-                                                                              |  - background/letterboxd-bridge-   |
++-----------------------------------+                                         |  - background/letterboxd-bridge-   |
 +-----------------------------------+       chrome.runtime.sendMessage        |    client.js                       |
 |  Toolbar Popup                    |  <----------------------------------->  +------------------------------------+
 |  - popup/popup.html               |     GET_POPUP_STATUS / SET_ENABLED                    ^
@@ -55,7 +54,6 @@
 ### Typed Message Router (`background/service-worker.js`)
 - `createMessageRouter` enforces trusted sender validation (`sender.id === chrome.runtime.id`, Google `/search` origin check for tab senders, and strict rejection of `GET_POPUP_STATUS` / `SET_ENABLED` from `sender.tab`).
 - Enforces `lbqa_enabled` on `CHECK_MOVIE` and `ADD_TO_WATCHLIST`, returning `reason: 'extension_disabled'` when paused.
-- Registers scoped session DNR rules (`background/net-rules.js`) on `onInstalled`, `onStartup`, and before message handling.
 
 ### 4-Tier Film Resolution (`background/letterboxd-client.js` + `letterboxd-parsers.js`)
 - Resolves the canonical film in order:

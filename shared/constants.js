@@ -9,7 +9,6 @@
 
   const MSG = Object.freeze({
     PING: 'LBQA_PING',
-    GET_NET_RULES_STATUS: 'LBQA_GET_NET_RULES_STATUS',
     CHECK_MOVIE: 'LBQA_CHECK_MOVIE',
     ADD_TO_WATCHLIST: 'LBQA_ADD_TO_WATCHLIST',
     OPEN_URL: 'LBQA_OPEN_URL',
@@ -45,6 +44,7 @@
     SEARCH_FILMS_BASE: `${LETTERBOXD_ORIGIN}/search/films/`,
     METADATA_ENDPOINT: `${LETTERBOXD_ORIGIN}/ajax/letterboxd-metadata/`,
     ADD_FILMS_ENDPOINT: `${LETTERBOXD_ORIGIN}/watchlist/add-films/`,
+    SUPPORT: 'https://buymeacoffee.com/shrish0608',
   });
 
   const STORAGE_KEYS = Object.freeze({

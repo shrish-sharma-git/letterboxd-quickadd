@@ -34,3 +34,4 @@ coverage/
 # Packaged extension archives
 *.zip
 *.crx
+!website/downloads/*.zip

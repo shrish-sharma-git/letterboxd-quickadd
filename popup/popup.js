@@ -144,6 +144,7 @@
       linkWatchlist: doc.getElementById('lbqa-link-watchlist'),
       linkProfile: doc.getElementById('lbqa-link-profile'),
       linkProfileMeta: doc.getElementById('lbqa-link-profile-meta'),
+      linkSupport: doc.getElementById('lbqa-link-support'),
       version: doc.getElementById('lbqa-version'),
       description: doc.getElementById('lbqa-description'),
     };
@@ -213,6 +214,9 @@
       }
       if (els.linkWatchlist) {
         els.linkWatchlist.setAttribute('data-url', watchlistUrl);
+      }
+      if (els.linkSupport && URLS.SUPPORT) {
+        els.linkSupport.setAttribute('data-url', URLS.SUPPORT);
       }
       if (els.linkProfile) {
         if (profileUrl) {
@@ -345,7 +349,7 @@
           toggleEnabled().catch(() => {});
         });
       }
-      for (const linkBtn of [els.linkLetterboxd, els.linkWatchlist, els.linkProfile]) {
+      for (const linkBtn of [els.linkLetterboxd, els.linkWatchlist, els.linkProfile, els.linkSupport]) {
         if (!linkBtn) continue;
         linkBtn.addEventListener('click', () => {
           openQuickLink(linkBtn).catch(() => {});

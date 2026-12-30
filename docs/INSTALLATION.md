@@ -27,7 +27,7 @@ git clone https://github.com/shrish-sharma-git/letterboxd-quickadd.git
 2. In the top-right corner of the Extensions page, turn **Developer mode** **ON**.
 3. Click **Load unpacked** in the top-left toolbar.
 4. Browse to and select the `letterboxd-quickadd` folder (the folder that contains [manifest.json](../manifest.json)).
-5. Confirm **Letterboxd QuickAdd** (`0.1.0`) appears enabled with no errors.
+5. Confirm **Letterboxd QuickAdd** (`1.0.0`) appears enabled with no errors.
 
 ---
 
@@ -62,5 +62,5 @@ After pulling newer files or editing code:
 Requires Node.js with built-in `node --test`:
 
 ```bash
-node --test tests/net-rules.test.mjs tests/letterboxd-client.test.mjs tests/letterboxd-bridge.test.mjs tests/phase3-content.test.mjs tests/popup.test.mjs
+node --test tests/manifest.test.mjs tests/letterboxd-client.test.mjs tests/letterboxd-bridge.test.mjs tests/phase3-content.test.mjs tests/popup.test.mjs
 ```

@@ -10,7 +10,7 @@ Pre-submission audit and readiness checklist for **Letterboxd QuickAdd** (`manif
 - [x] Extension name (`Letterboxd QuickAdd`) and short description (`64` characters, max `132`) are set cleanly in [manifest.json](../manifest.json).
 - [x] Icons present in exact PNG dimensions (`16x16`, `48x48`, `128x128`, non-interlaced RGBA).
 - [x] MV3 service worker (`type: "module"`), `action.default_popup`, and `content_scripts` match real packaged files.
-- [ ] **Decide release version before uploading:** [manifest.json](../manifest.json) currently declares `0.1.0`. Recommend bumping to **`1.0.0`** for the initial public Chrome Web Store launch (or keeping `0.1.0` if distributing as an unlisted beta test).
+- [x] **Release version bumped for public launch:** [manifest.json](../manifest.json) declares `1.0.0`, aligned across [README.md](../README.md), [RELEASE_NOTES.md](../RELEASE_NOTES.md), and [INSTALLATION.md](INSTALLATION.md).
 
 ---
 
@@ -24,7 +24,7 @@ Inspect every permission declared in [manifest.json](../manifest.json) before su
 | `host_permissions: ["https://letterboxd.com/*"]` | Resolves Letterboxd film pages and routes metadata/watchlist operations via the open Letterboxd tab bridge. | Required & justified |
 | `content_scripts` on `google.*/search*` (11 TLDs) | Detects Google movie Knowledge Panels and injects the Shadow DOM card. | Required & justified |
 | `content_scripts` on `https://letterboxd.com/*` | Bridges metadata checks and `PATCH /api/v0/me/watchlist/{lid}` within the user's authenticated tab session. | Required & justified |
-| `declarativeNetRequestWithHostAccess` | Originally registered two session rules in [background/net-rules.js](../background/net-rules.js) for service-worker POSTs (`Origin`/`Referer` rewriting). | **Audit action recommended:** Live metadata checks and watchlist mutations now run via `content/letterboxd-bridge.js` rather than service-worker POSTs. Either remove `declarativeNetRequestWithHostAccess` + `net-rules.js` calls prior to CWS review, or prepare a strict justification if retaining legacy fallback code. |
+| `declarativeNetRequestWithHostAccess` *(removed)* | Removed after moving metadata and watchlist writes exclusively to `content/letterboxd-bridge.js`. | Resolved — not requested |
 
 Additional CWS policy checks:
 - **No remote code:** Zero `eval()`, `new Function()`, inline `<script>`, or external script/CSS fetches (`innerHTML` is never used).
@@ -76,4 +76,5 @@ Additional CWS policy checks:
   2. Search Google for `Past Lives 2023`.
   3. Inspect the **Letterboxd QuickAdd** card below Ratings, click **Add to Watchlist**, and confirm it switches to **In Watchlist**.
   4. Click the toolbar icon to verify status, quick links, and the Google Search toggle.
-- [ ] Final production ZIP tested cleanly by extracting and loading via `chrome://extensions/` → **Load unpacked** (verified with `dist/letterboxd-quickadd-0.1.0.zip`).
+- [x] Final production ZIP tested cleanly by extracting and validating all manifest & popup runtime files (`dist/letterboxd-quickadd-1.0.0.zip`).
+- [ ] Manual Chrome Web Store listing copy uploaded from [CHROME_WEB_STORE_LISTING.md](CHROME_WEB_STORE_LISTING.md).

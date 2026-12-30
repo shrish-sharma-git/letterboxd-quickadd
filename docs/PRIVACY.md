@@ -1,64 +1,71 @@
-# Privacy & Security Policy
+# Privacy Policy — Letterboxd QuickAdd
 
-**Letterboxd QuickAdd** is designed around Chrome's existing browser session with no backend server, no account creation, and no credential storage.
+**Extension:** Letterboxd QuickAdd (`1.0.0`)
 
----
+**Source Repository:** https://github.com/shrish-sharma-git/letterboxd-quickadd
 
-## 1. How Your Letterboxd Session Is Used
-
-- QuickAdd never asks for, reads, or stores your Letterboxd password.
-- Watchlist status lookups (`POST /ajax/letterboxd-metadata/`) and watchlist additions (`PATCH /api/v0/me/watchlist/{lid}`) execute **inside an open `https://letterboxd.com/*` tab** via [content/letterboxd-bridge.js](../content/letterboxd-bridge.js) using standard same-origin `fetch(..., { credentials: 'include' })`.
-- Your browser automatically sends your existing `letterboxd.com` session cookies only to `letterboxd.com`.
-- Ephemeral CSRF tokens (`__csrf` / metadata JSON `csrf`) are read locally inside the Letterboxd page bridge solely for the duration of an active watchlist addition and are **never** stored, logged in production (`DEBUG = false`), or returned to Google Search tabs.
-- When `BRIDGE_PING` is sent by the toolbar popup (`includeProfile: true`), the bridge reads your signed-in Letterboxd username (`detectPageUsername`) only to build the toolbar popup's **Open Watchlist** and **Open Profile** links. Google Search content scripts are explicitly blocked by [background/service-worker.js](../background/service-worker.js) from calling popup-only status endpoints (`GET_POPUP_STATUS` and `SET_ENABLED`).
+> Letterboxd QuickAdd is an unofficial browser extension and is not affiliated with, endorsed by, or sponsored by Letterboxd or Google.
 
 ---
 
-## 2. What Network Requests Are Made
+## 1. Overview & Privacy Commitments
 
-QuickAdd does **not** operate any developer server, analytics endpoint, telemetry service, or third-party API. However, it **does** send requests directly from your Chrome browser to `https://letterboxd.com/*` when resolving a detected movie:
+Letterboxd QuickAdd runs entirely within your Chrome browser and communicates only with `https://letterboxd.com/*` when looking up or updating your watchlist for a movie you search on Google.
 
-- **Film resolution requests** (`GET` from the background service worker with `credentials: 'include'`):
+Confirmed directly against the extension source code:
+- **No passwords or credentials collected:** The extension never asks for, reads, transmits to third parties, or stores your Letterboxd email address or password.
+- **No persistent storage of cookies or CSRF tokens:** Session cookies remain managed exclusively by Chrome, and ephemeral Letterboxd CSRF tokens remain strictly in local function memory inside the open Letterboxd tab bridge during a watchlist update.
+- **No analytics, advertising, tracking, or third-party backend:** QuickAdd operates no developer server, includes no analytics SDKs, displays no ads, and sends zero usage telemetry.
+
+---
+
+## 2. How Your Existing Letterboxd Session Is Used
+
+- **Watchlist status & additions:** Live watchlist checks (`POST /ajax/letterboxd-metadata/`) and watchlist additions (`PATCH /api/v0/me/watchlist/{lid}`) execute **inside an open `https://letterboxd.com/*` tab** via [content/letterboxd-bridge.js](../content/letterboxd-bridge.js) using same-origin `fetch(..., { credentials: 'same-origin' })` with Chrome's existing browser session.
+- **Username lookup for popup quick links:** When you open the toolbar popup, `BRIDGE_PING` (`includeProfile: true`) reads the signed-in Letterboxd handle from the open Letterboxd page solely to populate **Open Watchlist** (`https://letterboxd.com/<username>/watchlist/`) and **Open Profile** in the popup UI. Content scripts running on Google Search are blocked by [background/service-worker.js](../background/service-worker.js) from calling popup status or settings handlers (`GET_POPUP_STATUS`, `SET_ENABLED`).
+
+---
+
+## 3. Data Flow & External Requests
+
+When a movie Knowledge Panel is detected on a supported Google Search page (and the extension is enabled), Chrome sends direct requests **only to `https://letterboxd.com/*`**:
+
+- **Public film resolution (`GET` from the background service worker):**
   - `https://letterboxd.com/film/<slug>/`
   - `https://letterboxd.com/imdb/<imdbId>/`
   - `https://letterboxd.com/tmdb/<tmdbId>/`
   - `https://letterboxd.com/s/autocompletefilm?q=<title>`
   - `https://letterboxd.com/search/films/<title+year>/`
-- **Watchlist status & mutation requests** (`POST` / `PATCH` from an open `letterboxd.com` tab):
+- **Watchlist status & persistence (`POST` / `PATCH` from an open `https://letterboxd.com/*` tab):**
   - `https://letterboxd.com/ajax/letterboxd-metadata/`
   - `https://letterboxd.com/api/v0/me/watchlist/<lid>`
 
-No Google Search page content is sent to any third party other than the detected movie's title, year, and public film IDs sent directly to `letterboxd.com` to look up the film.
+Only the detected movie title, release year, and public film identifiers (IMDb ID, TMDB ID, or Letterboxd slug/UID) extracted from the Google Search Knowledge Panel are used to resolve the movie on Letterboxd. Other Google Search queries or non-film pages are ignored.
 
 ---
 
-## 3. What Data Is Stored Locally
+## 4. What Is Stored Locally
 
-All storage is managed via Chrome's built-in extension storage APIs:
+Only two categories of non-sensitive data are written via Chrome extension storage APIs:
 
-| Storage area | Key pattern | Purpose | Sensitive data stored? |
+| Storage API | Key | Contents | Purpose |
 |---|---|---|---|
-| `chrome.storage.sync` | `lbqa_enabled` | Stores user preference (`true` / `false`) for the **Enable on Google Search** popup toggle. | None |
-| `chrome.storage.session` | `lbqa_film_*` | Ephemeral in-session cache (6-hour TTL) of public film resolution metadata (`slug`, `productionUid`, `lid`, `title`, `year`, `url`, `cachedAt`). | None (`sanitizeFilmForCache` explicitly strips everything except public film fields) |
+| `chrome.storage.sync` | `lbqa_enabled` | Boolean (`true` / `false`) | Stores your **Enable on Google Search** toggle preference across sessions. |
+| `chrome.storage.session` | `lbqa_film_*` | Ephemeral public film fields (`slug`, `productionUid`, `lid`, `title`, `year`, `url`, `cachedAt`, 6h TTL) | Avoids repeating film lookup GET requests while navigating Search results in the same browser session. |
 
-Cookies, passwords, usernames, and CSRF tokens are **never** written to `chrome.storage.sync`, `chrome.storage.local`, or `chrome.storage.session`.
-
----
-
-## 4. Extension Permissions Explained
-
-Declared in [manifest.json](../manifest.json):
-
-- **`storage`:** Stores the `lbqa_enabled` extension toggle in `chrome.storage.sync` and temporary resolved-film lookups in `chrome.storage.session`.
-- **`declarativeNetRequestWithHostAccess` + host permission `https://letterboxd.com/*`:**
-  - Allows the background service worker to query open `https://letterboxd.com/*` tabs, communicate with the first-party bridge script, and resolve Letterboxd film pages.
-  - Allows [background/net-rules.js](../background/net-rules.js) to register two ephemeral, tightly scoped session DNR rules (`updateSessionRules`) restricted to `initiatorDomains: [chrome.runtime.id]`, `requestDomains: ['letterboxd.com']`, `requestMethods: ['post']`, and `resourceTypes: ['xmlhttprequest']` on the metadata and add-films URLs without stripping response security headers or cookies.
-- **Content script hosts:**
-  - Google Search content scripts run **only** on `https://www.google.*/search*` across the 11 Google domains listed in [manifest.json](../manifest.json). Chrome does not grant `tabs` permission across arbitrary websites.
-  - The Letterboxd bridge content script (`content/letterboxd-bridge.js`) runs on `https://letterboxd.com/*` strictly as a message listener and never alters Letterboxd page DOM.
+`sanitizeFilmForCache` in [background/letterboxd-client.js](../background/letterboxd-client.js) explicitly strips everything except public film fields. Cookies, passwords, usernames, CSRF tokens, and watch history are never written to Chrome extension storage or disk.
 
 ---
 
-## 5. Challenge & Authentication Boundaries
+## 5. Extension Permissions Declared in [manifest.json](../manifest.json)
 
-QuickAdd never bypasses Letterboxd login checks, Cloudflare challenges, or duplicate-add safeguards. If an active security check (`cf-mitigated`, Turnstile/managed challenge markers, etc.) or signed-out state is encountered, QuickAdd stops the automated step and prompts you to **Verify on Letterboxd** or **Sign in to Letterboxd** directly in your own browser tab.
+- **`storage`:** Stores the `lbqa_enabled` preference (`chrome.storage.sync`) and ephemeral 6-hour public film lookups (`chrome.storage.session`).
+- **`host_permissions` (`https://letterboxd.com/*`):** Enables film-page resolution GET requests and tab messaging (`chrome.tabs.query` / `sendMessage`) to open `https://letterboxd.com/*` tabs.
+- **Google Search content scripts:** Scoped strictly to `/search*` across the 11 Google regional domains listed in [manifest.json](../manifest.json) (never `<all_urls>`, never other Google apps).
+- **Letterboxd bridge content script:** Scoped solely to `https://letterboxd.com/*` as a passive message handler without altering Letterboxd page content.
+
+---
+
+## 6. Challenge & Authentication Boundaries
+
+Letterboxd QuickAdd never bypasses authentication checks, CSRF protections, or Cloudflare security challenges. If an open Letterboxd tab is signed out or presents a verification check, QuickAdd pauses automated actions and prompts you to **Sign in to Letterboxd** or **Verify on Letterboxd** directly in your browser.

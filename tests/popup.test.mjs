@@ -68,6 +68,10 @@ function createPopupDocument() {
     buildEl(doc, 'button', { id: 'lbqa-link-profile', type: 'button', hidden: '' }, '', [
       makeEl('span', 'lbqa-link-profile-meta', {}),
     ]),
+    makeEl('button', 'lbqa-link-support', {
+      type: 'button',
+      'data-url': 'https://buymeacoffee.com/shrish0608',
+    }),
     makeEl('span', 'lbqa-version', {}, ''),
     makeEl('span', 'lbqa-description', {}, ''),
   ]);
@@ -154,7 +158,7 @@ test('manifest configures MV3 popup action and existing popup assets without new
   assert.ok(fs.existsSync(path.join(rootDir, 'popup/popup.html')));
   assert.ok(fs.existsSync(path.join(rootDir, 'popup/popup.css')));
   assert.ok(fs.existsSync(path.join(rootDir, 'popup/popup.js')));
-  assert.deepEqual(manifest.permissions, ['declarativeNetRequestWithHostAccess', 'storage']);
+  assert.deepEqual(manifest.permissions, ['storage']);
 
   const html = fs.readFileSync(path.join(rootDir, 'popup/popup.html'), 'utf8');
   assert.match(html, /href="popup\.css"/);
@@ -448,4 +452,58 @@ test('letterboxd-bridge exposes verified username only when includeProfile is re
     loggedIn: true,
     username: 'moviefan99',
   });
+});
+
+test('popup support link opens exact allowlisted Buy Me a Coffee URL without external embeds', async () => {
+  const html = fs.readFileSync(path.join(rootDir, 'popup/popup.html'), 'utf8');
+  assert.match(html, /id="lbqa-link-support"/);
+  assert.match(html, /Enjoying QuickAdd\? Support independent development and help keep this extension free\./);
+  assert.match(html, /https:\/\/buymeacoffee\.com\/shrish0608/);
+  assert.equal(/<iframe|<img|src="https?:/i.test(html), false);
+
+  const createdTabs = [];
+  const extId = 'test-ext-id';
+  const router = createMessageRouter({
+    extensionId: extId,
+    tabsApi: {
+      create: async (opts) => {
+        createdTabs.push(opts);
+        return opts;
+      },
+    },
+  });
+
+  const doc = createPopupDocument();
+  const popupSandbox = loadScriptsInContext(['shared/constants.js', 'popup/popup.js']);
+  const controller = popupSandbox.LBQA.createPopupController({
+    doc,
+    win: {},
+    sendMessage: (msg) => router.handleMessage(msg, { id: extId }),
+  });
+
+  await controller.init();
+  const supportBtn = doc.getElementById('lbqa-link-support');
+  assert.equal(supportBtn.getAttribute('data-url'), 'https://buymeacoffee.com/shrish0608');
+
+  supportBtn.click();
+  await new Promise((r) => setTimeout(r, 0));
+  assert.deepEqual(createdTabs, [{ url: 'https://buymeacoffee.com/shrish0608' }]);
+
+  const blockedOtherCreator = await router.handleMessage(
+    {
+      type: popupSandbox.LBQA.MSG.OPEN_URL,
+      payload: { url: 'https://buymeacoffee.com/someone-else' },
+    },
+    { id: extId }
+  );
+  assert.equal(blockedOtherCreator.ok, false);
+
+  const blockedArbitrary = await router.handleMessage(
+    {
+      type: popupSandbox.LBQA.MSG.OPEN_URL,
+      payload: { url: 'https://example.com/' },
+    },
+    { id: extId }
+  );
+  assert.equal(blockedArbitrary.ok, false);
 });

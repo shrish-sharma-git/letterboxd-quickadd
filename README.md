@@ -1,10 +1,10 @@
-# Letterboxd QuickAdd
+# Letterboxd QuickAdd (`v1.0.0`)
 
 **Add movies directly to your Letterboxd watchlist from Google Search.**
 
 Letterboxd QuickAdd is a lightweight Manifest V3 Chrome extension that detects movie Knowledge Panels on Google Search, resolves the corresponding film on Letterboxd, checks whether you have already watchlisted or watched it, and lets you add it to your watchlist without leaving your search tab.
 
-> Unofficial community project. Not affiliated with, endorsed by, or maintained by Letterboxd.
+> Letterboxd QuickAdd is an unofficial browser extension and is not affiliated with, endorsed by, or sponsored by Letterboxd or Google.
 
 ---
 
@@ -86,7 +86,7 @@ Clicking the **Letterboxd QuickAdd** toolbar icon opens [popup/popup.html](popup
 
 ## Requirements & Supported Environments
 
-- **Browser:** Google Chrome (or Chromium browser supporting Manifest V3, `declarativeNetRequestWithHostAccess`, and `chrome.storage.session`).
+- **Browser:** Google Chrome (or Chromium browser supporting Manifest V3 and `chrome.storage.session`).
 - **Google Search Domains:** `google.com`, `google.co.in`, `google.co.uk`, `google.ca`, `google.com.au`, `google.de`, `google.fr`, `google.co.jp`, `google.com.br`, `google.es`, and `google.it` (`/search*`).
 - **Session:** Requires an active logged-in Letterboxd account in Chrome; watchlist status checks and mutations require an open usable `https://letterboxd.com/*` tab.
 
@@ -95,7 +95,7 @@ Clicking the **Letterboxd QuickAdd** toolbar icon opens [popup/popup.html](popup
 ## Privacy & Security Summary
 
 - **No password or credential storage:** Never prompts for, collects, or stores Letterboxd passwords, cookies, or CSRF tokens.
-- **Minimal permissions:** Requests only `declarativeNetRequestWithHostAccess`, `storage`, and host access to `https://letterboxd.com/*` (Google Search access is scoped strictly to `/search*` content scripts).
+- **Minimal permissions:** Requests only `storage` and host access to `https://letterboxd.com/*` (Google Search access is scoped strictly to `/search*` content scripts).
 - **Direct browser-to-Letterboxd requests:** Only contacts `https://letterboxd.com/*` directly from your browser; uses no third-party servers, paid APIs, or telemetry.
 
 Read [docs/PRIVACY.md](docs/PRIVACY.md) for the exact breakdown of permissions, storage keys, and network behavior.
@@ -120,16 +120,24 @@ Read [docs/PRIVACY.md](docs/PRIVACY.md) for the exact breakdown of permissions, 
 - Watchlist metadata checks and additions require at least one usable `https://letterboxd.com/*` tab in Chrome (there is no background service-worker POST fallback when Cloudflare or tab state prevents bridge access).
 - Only English/standard Google Search Knowledge Panel structures (`#rhs`, `data-attrid`, Rotten Tomatoes/Metacritic/IMDb anchors) are targeted; heavily localized or non-standard Google layouts may fall back within the panel or fail to detect.
 - Supported Google Search TLDs are currently limited to the 11 domains listed in [manifest.json](manifest.json).
-- Screenshots are pending capture in [screenshots/](screenshots/README.md).
-- No Chrome Web Store distribution package or `LICENSE` file has been published yet.
+- Screenshots are pending manual capture in [screenshots/](screenshots/README.md).
+- Chrome Web Store submission (listing upload, screenshots, hosted Privacy Policy URL, and optional `LICENSE` selection) has not been published yet; see [RELEASE_NOTES.md](RELEASE_NOTES.md), [docs/CHROME_WEB_STORE_LISTING.md](docs/CHROME_WEB_STORE_LISTING.md), and [docs/CHROME_WEB_STORE_CHECKLIST.md](docs/CHROME_WEB_STORE_CHECKLIST.md).
 
 ---
 
 ## Roadmap
 
-- Capture live Chrome screenshots into [screenshots/](screenshots/README.md).
-- Add Chrome Web Store packaging and asset polish (Phase 4B).
+- Capture real `1280x800` / `640x400` Chrome screenshots into [screenshots/](screenshots/README.md).
+- Publish hosted Privacy Policy URL and submit `1.0.0` package to the Chrome Web Store.
 - Support user-selected Google regional domains or custom Watchlist actions (such as removing/logging) if needed later.
+
+---
+
+## Support
+
+Enjoying QuickAdd? Support independent development and help keep this extension free:
+
+- [Buy me a coffee](https://buymeacoffee.com/shrish0608)
 
 ---
 

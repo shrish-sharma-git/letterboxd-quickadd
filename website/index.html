@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Letterboxd QuickAdd — Add Movies to Your Watchlist from Google Search</title>
+    <meta
+      name="description"
+      content="Free Manifest V3 Chrome extension that detects Google movie Knowledge Panels and adds films directly to your Letterboxd watchlist using your existing browser session."
+    />
+    <meta name="theme-color" content="#14181c" />
+    <link rel="icon" type="image/png" href="assets/icon128.png" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to content</a>
+
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#top" aria-label="Letterboxd QuickAdd Home">
+          <span class="dots" aria-hidden="true">
+            <span class="dot dot--o"></span>
+            <span class="dot dot--g"></span>
+            <span class="dot dot--b"></span>
+          </span>
+          <span class="brand-name">Letterboxd QuickAdd</span>
+          <span class="version-pill">v1.0.0</span>
+        </a>
+
+        <button
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="site-nav"
+          aria-label="Toggle navigation menu"
+        >
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+
+        <nav id="site-nav" class="site-nav" aria-label="Primary">
+          <a href="#how-it-works">How it works</a>
+          <a href="#features">Features</a>
+          <a href="#screenshots">Screenshots</a>
+          <a href="#install">Install</a>
+          <a href="#privacy">Privacy</a>
+          <a class="nav-cta" href="downloads/letterboxd-quickadd-1.0.0.zip" download>
+            Download
+          </a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main-content">
+      <!-- Hero -->
+      <section id="top" class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <div class="eyebrow">
+              <span class="dots dots--sm" aria-hidden="true">
+                <span class="dot dot--o"></span>
+                <span class="dot dot--g"></span>
+                <span class="dot dot--b"></span>
+              </span>
+              <span>Chrome Extension &bull; Manifest V3 &bull; v1.0.0</span>
+            </div>
+
+            <h1>Save Google-searched movies straight to Letterboxd.</h1>
+
+            <p class="hero-lead">
+              Stop opening a separate tab just to remember a movie you looked up. Letterboxd QuickAdd
+              places a clean, native-feeling watchlist card inside Google’s movie Knowledge Panel—using
+              your existing Letterboxd session with zero passwords or extra accounts.
+            </p>
+
+            <div class="hero-actions">
+              <a
+                class="btn btn--primary"
+                href="downloads/letterboxd-quickadd-1.0.0.zip"
+                download="letterboxd-quickadd-1.0.0.zip"
+              >
+                <svg width="17" height="17" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M8 2.25v7.5m0 0L4.75 6.5M8 9.75l3.25-3.25M2.5 11.75v1.2a.8.8 0 0 0 .8.8h9.4a.8.8 0 0 0 .8-.8v-1.2"
+                    stroke="currentColor"
+                    stroke-width="1.65"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span>Download for Chrome (v1.0.0)</span>
+                <span class="btn-meta">ZIP &bull; 45 KB</span>
+              </a>
+
+              <a class="btn btn--secondary" href="#install">
+                <span>Manual Install Guide</span>
+              </a>
+            </div>
+
+            <ul class="trust-list" aria-label="Key assurances">
+              <li>100% Free &amp; Inspectable Code</li>
+              <li>Zero Passwords or Cookies Stored</li>
+              <li>Works with Existing Chrome Login</li>
+            </ul>
+          </div>
+
+          <div class="hero-visual">
+            <div class="browser-frame">
+              <div class="browser-bar" aria-hidden="true">
+                <div class="browser-lights">
+                  <span></span>
+                  <span></span>
+                  <span></span>
+                </div>
+                <div class="browser-url">google.com/search?q=The+Flash</div>
+              </div>
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-src="assets/google-knowledge-panel-card.png"
+                data-lightbox-caption="Letterboxd QuickAdd card embedded inside Google's movie Knowledge Panel."
+                aria-label="Enlarge Google Knowledge Panel screenshot"
+              >
+                <img
+                  src="assets/google-knowledge-panel-card.png"
+                  alt="Google Search Knowledge Panel for The Flash displaying the Letterboxd QuickAdd card with Add to Watchlist button below Ratings"
+                  loading="eager"
+                />
+                <span class="shot-zoom-hint">Click to enlarge</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- How it works -->
+      <section id="how-it-works" class="section section--alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">How it works</span>
+            <h2>From Google Search to your watchlist in three steps.</h2>
+            <p>
+              Built to stay out of your way until you look up a film—then verify and save it accurately.
+            </p>
+          </div>
+
+          <div class="steps-grid">
+            <article class="step-card">
+              <div class="step-top">
+                <span class="step-num">01</span>
+                <div class="step-visual" aria-hidden="true">
+                  <div class="mini-search">
+                    <svg class="mini-search-icon" width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                      <path
+                        d="M7.2 12a4.8 4.8 0 1 0 0-9.6 4.8 4.8 0 0 0 0 9.6zM11 11l2.8 2.8"
+                        stroke="currentColor"
+                        stroke-width="1.6"
+                        stroke-linecap="round"
+                      />
+                    </svg>
+                    <span>Past Lives 2023</span>
+                  </div>
+                </div>
+              </div>
+              <h3>Search any movie on Google</h3>
+              <p>
+                QuickAdd detects Google’s right-hand movie Knowledge Panel across 11 Google regions while
+                ignoring TV shows, actors, books, and unrelated searches.
+              </p>
+            </article>
+
+            <article class="step-card">
+              <div class="step-top">
+                <span class="step-num">02</span>
+                <div class="step-visual" aria-hidden="true">
+                  <div class="mini-badge mini-badge--neutral">Checking status &bull; IMDb / TMDB</div>
+                </div>
+              </div>
+              <h3>Check &amp; match accurately</h3>
+              <p>
+                Matches the exact film via Letterboxd, IMDb, TMDB, or title/year signals and immediately
+                shows if it is ready to add, already watchlisted, or watched.
+              </p>
+            </article>
+
+            <article class="step-card">
+              <div class="step-top">
+                <span class="step-num">03</span>
+                <div class="step-visual" aria-hidden="true">
+                  <div class="mini-badge mini-badge--green">&#10003; In Watchlist</div>
+                </div>
+              </div>
+              <h3>Save &amp; verify in one click</h3>
+              <p>
+                Click <strong>Add to Watchlist</strong>. QuickAdd updates your watchlist through your active
+                Letterboxd tab session and re-verifies persistence before confirming.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Features -->
+      <section id="features" class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Features</span>
+            <h2>Minimal, reliable, and built around real browser safeguards.</h2>
+          </div>
+
+          <div class="features-grid">
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <rect x="3" y="4" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.7" />
+                  <path d="M14 9h4M14 13h4M6.5 9.5h4.5v5H6.5z" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                </svg>
+              </div>
+              <h3>Google Movie Search Integration</h3>
+              <p>
+                Injects a Shadow DOM card cleanly below Ratings and above Release date cards without
+                cluttering titles or breaking Google’s light and dark themes.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <path
+                    d="M12 5v14M5 12h14"
+                    stroke="currentColor"
+                    stroke-width="1.9"
+                    stroke-linecap="round"
+                  />
+                </svg>
+              </div>
+              <h3>One-Click Watchlist Addition</h3>
+              <p>
+                Prevents duplicate additions, prompts for manual confirmation on ambiguous remakes, and
+                runs a post-add verification read before marking <strong>In Watchlist</strong>.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <circle cx="9" cy="8" r="3.5" stroke="currentColor" stroke-width="1.7" />
+                  <path
+                    d="M3.5 19c.6-2.9 2.7-4.5 5.5-4.5s4.9 1.6 5.5 4.5M17 11l1.8 1.8L22 9.5"
+                    stroke="currentColor"
+                    stroke-width="1.7"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </div>
+              <h3>Existing Letterboxd Login</h3>
+              <p>
+                Uses your already signed-in Chrome Letterboxd tab through a first-party page bridge—no
+                separate account, no password prompt, and no fragile credential scraping.
+              </p>
+            </article>
+
+            <article class="feature-card">
+              <div class="feature-icon" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+                  <rect x="4" y="5" width="16" height="14" rx="3" stroke="currentColor" stroke-width="1.7" />
+                  <circle cx="15" cy="12" r="2.2" fill="currentColor" />
+                  <path d="M8 12h3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+                </svg>
+              </div>
+              <h3>Popup Controls &amp; Instant Toggle</h3>
+              <p>
+                Check verified connection state, jump straight to Letterboxd or your Watchlist, and pause
+                or resume Google Search integration anytime from Chrome’s toolbar.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- Real Screenshots -->
+      <section id="screenshots" class="section section--alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Real Chrome Captures</span>
+            <h2>See QuickAdd in action.</h2>
+            <p>Actual screenshots captured from Letterboxd QuickAdd v1.0.0 running in Chrome.</p>
+          </div>
+
+          <div class="screenshots-grid">
+            <figure class="shot-card shot-card--wide">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-src="assets/google-knowledge-panel-card.png"
+                data-lightbox-caption="Google Search movie Knowledge Panel with the injected Letterboxd QuickAdd card below Ratings."
+                aria-label="Open full view of Google Knowledge Panel screenshot"
+              >
+                <img
+                  src="assets/google-knowledge-panel-card.png"
+                  alt="Real Chrome screenshot of Google Search for The Flash showing the Letterboxd QuickAdd card below Ratings"
+                  loading="lazy"
+                />
+              </button>
+              <figcaption>
+                <strong>Knowledge Panel Card:</strong> Native-style card sits cleanly below Ratings inside
+                Google Search, displaying the matched movie and live status action.
+              </figcaption>
+            </figure>
+
+            <figure class="shot-card shot-card--popup">
+              <button
+                type="button"
+                class="shot-trigger"
+                data-lightbox-src="assets/popup-connected.png"
+                data-lightbox-caption="Chrome toolbar popup displaying Connected session status, quick links, and the Enable on Google Search toggle."
+                aria-label="Open full view of Chrome toolbar popup screenshot"
+              >
+                <img
+                  src="assets/popup-connected.png"
+                  alt="Real Chrome screenshot of the Letterboxd QuickAdd toolbar popup displaying Connected status and controls"
+                  loading="lazy"
+                />
+              </button>
+              <figcaption>
+                <strong>Chrome Toolbar Popup:</strong> Shows verified session status, quick links, and an
+                instant toggle to pause Google Search card injection.
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <!-- Installation Guide -->
+      <section id="install" class="section">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Installation Guide</span>
+            <h2>Install in Chrome in 30 seconds.</h2>
+          </div>
+
+          <div class="callout-banner" role="note">
+            <div class="callout-badge">Manual Install Notice</div>
+            <p>
+              <strong>Why isn’t QuickAdd on the Chrome Web Store?</strong> Publishing on the Chrome Web Store
+              requires a paid developer fee. Distributing directly here keeps Letterboxd QuickAdd 100% free
+              while letting you inspect every file in the unpacked bundle—you just load it once via Chrome’s
+              built-in Developer mode.
+            </p>
+          </div>
+
+          <ol class="install-steps">
+            <li class="install-step">
+              <span class="install-index">1</span>
+              <div class="install-body">
+                <h3>Download &amp; unzip the extension</h3>
+                <p>
+                  Download <a href="downloads/letterboxd-quickadd-1.0.0.zip" download>letterboxd-quickadd-1.0.0.zip</a>
+                  and unzip it into a permanent folder (for example, inside <code>Documents</code>). Keep
+                  this folder in place, as Chrome loads unpacked extensions directly from disk.
+                </p>
+              </div>
+            </li>
+
+            <li class="install-step">
+              <span class="install-index">2</span>
+              <div class="install-body">
+                <h3>Open Chrome Extensions</h3>
+                <p>
+                  Open a new tab and paste <code>chrome://extensions/</code> into the address bar.
+                </p>
+                <button type="button" class="copy-btn" id="copy-ext-url" data-copy="chrome://extensions/">
+                  <span id="copy-ext-label">Copy</span> <code>chrome://extensions/</code>
+                </button>
+              </div>
+            </li>
+
+            <li class="install-step">
+              <span class="install-index">3</span>
+              <div class="install-body">
+                <h3>Turn on Developer mode</h3>
+                <p>
+                  Toggle <strong>Developer mode</strong> ON in the top-right corner of Chrome’s Extensions page.
+                </p>
+              </div>
+            </li>
+
+            <li class="install-step">
+              <span class="install-index">4</span>
+              <div class="install-body">
+                <h3>Click &ldquo;Load unpacked&rdquo;</h3>
+                <p>
+                  Click <strong>Load unpacked</strong> in the top-left and choose the unzipped folder
+                  containing <code>manifest.json</code>. Pin <strong>Letterboxd QuickAdd</strong> to your toolbar.
+                </p>
+              </div>
+            </li>
+
+            <li class="install-step">
+              <span class="install-index">5</span>
+              <div class="install-body">
+                <h3>Sign in to Letterboxd &amp; search Google</h3>
+                <p>
+                  Keep a tab signed in at <a href="https://letterboxd.com/" target="_blank" rel="noopener noreferrer">letterboxd.com</a>,
+                  then search Google for any movie—the QuickAdd card appears inside the Knowledge Panel.
+                </p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="install-cta-row">
+            <a
+              class="btn btn--primary"
+              href="downloads/letterboxd-quickadd-1.0.0.zip"
+              download="letterboxd-quickadd-1.0.0.zip"
+            >
+              Download letterboxd-quickadd-1.0.0.zip
+            </a>
+            <a
+              class="btn btn--ghost"
+              href="https://github.com/shrish-sharma-git/letterboxd-quickadd"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Inspect Source on GitHub &nearr;
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <!-- Privacy -->
+      <section id="privacy" class="section section--alt">
+        <div class="container">
+          <div class="section-head">
+            <span class="section-kicker">Privacy &amp; Security</span>
+            <h2>Uses your existing Letterboxd session. Nothing else.</h2>
+            <p>
+              No separate QuickAdd account, no remote backend server, and no credential collection.
+            </p>
+          </div>
+
+          <div class="privacy-grid">
+            <div class="privacy-card">
+              <h3>No Passwords or Stored Cookies</h3>
+              <p>
+                QuickAdd never asks for your Letterboxd login details and never writes cookies, passwords,
+                or CSRF tokens to extension storage. Watchlist requests run directly inside your active
+                <code>letterboxd.com</code> tab using Chrome’s normal browser session.
+              </p>
+            </div>
+
+            <div class="privacy-card">
+              <h3>Minimal Permissions Only</h3>
+              <p>
+                Requests only Chrome <code>storage</code> (to save your enable/disable toggle and brief
+                6-hour public film lookup cache) plus scoped access to <code>letterboxd.com</code> and
+                Google <code>/search*</code> pages.
+              </p>
+            </div>
+
+            <div class="privacy-card">
+              <h3>Zero Tracking or External Servers</h3>
+              <p>
+                Contains zero analytics scripts, zero advertisements, and zero telemetry. Network requests
+                for film matching go directly from your browser to <code>letterboxd.com</code>.
+              </p>
+            </div>
+          </div>
+
+          <p class="privacy-link-line">
+            Want to audit every endpoint and permission? Read the full
+            <a
+              href="https://github.com/shrish-sharma-git/letterboxd-quickadd/blob/main/docs/PRIVACY.md"
+              target="_blank"
+              rel="noopener noreferrer"
+            >Privacy Policy on GitHub &nearr;</a>.
+          </p>
+        </div>
+      </section>
+
+      <!-- Support -->
+      <section id="support" class="section">
+        <div class="container">
+          <div class="support-box">
+            <div class="support-text">
+              <span class="section-kicker section-kicker--amber">Support the Project</span>
+              <h2>Help keep Letterboxd QuickAdd free.</h2>
+              <p>
+                Enjoying QuickAdd? Support independent development and help keep this extension free.
+              </p>
+            </div>
+
+            <a
+              class="btn btn--coffee"
+              href="https://buymeacoffee.com/shrish0608"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                <path
+                  d="M2.5 6.5h8.25v3.25A3.25 3.25 0 0 1 7.5 13H5.75A3.25 3.25 0 0 1 2.5 9.75V6.5z"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                  stroke-linejoin="round"
+                />
+                <path
+                  d="M10.75 7.25h1.15a1.6 1.6 0 0 1 0 3.2h-1.15M4.75 4.25c0-.7.55-.95.55-1.65M7.25 4.25c0-.7.55-.95.55-1.65"
+                  stroke="currentColor"
+                  stroke-width="1.4"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                />
+              </svg>
+              <span>Buy me a coffee</span>
+              <span aria-hidden="true">&nearr;</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-brand">
+          <span class="dots dots--sm" aria-hidden="true">
+            <span class="dot dot--o"></span>
+            <span class="dot dot--g"></span>
+            <span class="dot dot--b"></span>
+          </span>
+          <strong>Letterboxd QuickAdd</strong>
+          <span class="version-pill">v1.0.0</span>
+        </div>
+
+        <p class="footer-disclaimer">
+          Letterboxd QuickAdd is an unofficial browser extension and is not affiliated with, endorsed by,
+          or sponsored by Letterboxd or Google.
+        </p>
+
+        <div class="footer-links">
+          <a href="downloads/letterboxd-quickadd-1.0.0.zip" download>Download ZIP</a>
+          <a
+            href="https://github.com/shrish-sharma-git/letterboxd-quickadd"
+            target="_blank"
+            rel="noopener noreferrer"
+          >GitHub</a>
+          <a
+            href="https://buymeacoffee.com/shrish0608"
+            target="_blank"
+            rel="noopener noreferrer"
+          >Buy me a coffee</a>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Lightbox modal for inspecting real screenshots -->
+    <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-caption" hidden>
+      <div class="lightbox-backdrop" data-lightbox-close></div>
+      <div class="lightbox-dialog">
+        <button class="lightbox-close" type="button" data-lightbox-close aria-label="Close image preview">
+          &times;
+        </button>
+        <img id="lightbox-img" src="" alt="" />
+        <p id="lightbox-caption" class="lightbox-caption"></p>
+      </div>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
