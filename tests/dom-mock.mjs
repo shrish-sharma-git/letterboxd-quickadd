@@ -337,6 +337,11 @@ export class MockDocument {
     return this.documentElement.querySelector(selector);
   }
 
+  getElementById(id) {
+    if (!id) return null;
+    return this.documentElement.querySelector(`#${id}`);
+  }
+
   querySelectorAll(selector) {
     return this.documentElement.querySelectorAll(selector);
   }

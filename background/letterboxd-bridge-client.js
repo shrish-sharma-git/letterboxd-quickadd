@@ -60,7 +60,7 @@ function defaultTabsApi() {
 }
 
 export function createLetterboxdBridgeClient({ tabsApi = defaultTabsApi() } = {}) {
-  async function findReadyBridgeTabs(excludeTabIds = new Set()) {
+  async function findReadyBridgeTabs(excludeTabIds = new Set(), { includeProfile = false } = {}) {
     if (!tabsApi) {
       return {
         ok: false,
@@ -105,7 +105,10 @@ export function createLetterboxdBridgeClient({ tabsApi = defaultTabsApi() } = {}
 
       let ping;
       try {
-        ping = await tabsApi.sendMessage(tab.id, { type: MSG.BRIDGE_PING });
+        ping = await tabsApi.sendMessage(
+          tab.id,
+          includeProfile ? { type: MSG.BRIDGE_PING, payload: { includeProfile: true } } : { type: MSG.BRIDGE_PING }
+        );
       } catch (err) {
         debugLog('bridge-client', 'BRIDGE_PING transport error', { tabId: tab.id });
         sawUnavailableTab = true;
@@ -137,7 +140,12 @@ export function createLetterboxdBridgeClient({ tabsApi = defaultTabsApi() } = {}
         continue;
       }
 
-      return { ok: true, tabId: tab.id };
+      return {
+        ok: true,
+        tabId: tab.id,
+        loggedIn: ping.loggedIn ?? null,
+        username: typeof ping.username === 'string' ? ping.username : null,
+      };
     }
 
     if (sawLoggedOutTab && !sawChallengeTab && !sawLoadingTab) {
@@ -240,8 +248,74 @@ export function createLetterboxdBridgeClient({ tabsApi = defaultTabsApi() } = {}
     }
   }
 
+  /**
+   * Inspect Letterboxd session availability for the toolbar popup without assuming Connected
+   * unless loggedIn === true was explicitly verified.
+   */
+  async function getBridgeStatus() {
+    const res = await findReadyBridgeTabs(new Set(), { includeProfile: true });
+    if (res.ok) {
+      if (res.loggedIn === true) {
+        return {
+          state: 'connected',
+          verified: true,
+          tabId: res.tabId,
+          username: res.username || null,
+          message: 'Authenticated Letterboxd session verified.',
+        };
+      }
+      return {
+        state: 'unknown',
+        verified: false,
+        tabId: res.tabId,
+        username: null,
+        message: 'Letterboxd tab is open, but login state could not be verified.',
+      };
+    }
+
+    switch (res.reason) {
+      case 'bridge_logged_out':
+        return {
+          state: 'logged_out',
+          verified: false,
+          username: null,
+          message: 'Letterboxd tab is open, but you are signed out.',
+        };
+      case 'bridge_challenge_page':
+        return {
+          state: 'challenge',
+          verified: false,
+          username: null,
+          message: 'Complete the security check on the open Letterboxd tab.',
+        };
+      case 'letterboxd_tab_loading':
+        return {
+          state: 'loading',
+          verified: false,
+          username: null,
+          message: 'Letterboxd tab is currently loading.',
+        };
+      case 'bridge_unavailable':
+        return {
+          state: 'unavailable',
+          verified: false,
+          username: null,
+          message: 'Refresh your open Letterboxd tab to connect QuickAdd.',
+        };
+      case 'no_letterboxd_tab':
+      default:
+        return {
+          state: 'no_tab',
+          verified: false,
+          username: null,
+          message: 'No Letterboxd tab is open to verify your session.',
+        };
+    }
+  }
+
   return {
     findReadyBridgeTabs,
+    getBridgeStatus,
     checkMetadata: (productionUid) =>
       sendBridgeOperation(MSG.BRIDGE_CHECK_METADATA, { productionUid }),
     addFilm: (productionUid, lid) =>

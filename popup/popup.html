@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Letterboxd QuickAdd</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="lbqa-popup">
+      <header class="lbqa-header">
+        <div class="lbqa-brand">
+          <span class="lbqa-dots" aria-hidden="true">
+            <span class="lbqa-dot lbqa-dot--o"></span>
+            <span class="lbqa-dot lbqa-dot--g"></span>
+            <span class="lbqa-dot lbqa-dot--b"></span>
+          </span>
+          <div class="lbqa-brand-text">
+            <h1 class="lbqa-title">Letterboxd QuickAdd</h1>
+            <p class="lbqa-subtitle">Movie watchlist companion</p>
+          </div>
+        </div>
+        <span id="lbqa-enabled-pill" class="lbqa-pill lbqa-pill--neutral" aria-live="polite">Checking...</span>
+      </header>
+
+      <div id="lbqa-error-banner" class="lbqa-banner lbqa-banner--error" role="status" hidden></div>
+
+      <section class="lbqa-card" aria-labelledby="lbqa-status-heading">
+        <div class="lbqa-section-head">
+          <h2 id="lbqa-status-heading" class="lbqa-section-title">Connection Status</h2>
+          <button
+            id="lbqa-refresh-btn"
+            class="lbqa-icon-btn"
+            type="button"
+            aria-label="Refresh connection status"
+            title="Refresh connection status"
+          >
+            <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path
+                d="M13.65 2.35A7.96 7.96 0 0 0 8 0C3.58 0 .01 3.58.01 8S3.58 16 8 16c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 8 14 6 6 0 1 1 8 2c1.66 0 3.14.69 4.22 1.78L9 7h7V0l-2.35 2.35z"
+                fill="currentColor"
+              />
+            </svg>
+          </button>
+        </div>
+
+        <div class="lbqa-status-list">
+          <div class="lbqa-status-row">
+            <div class="lbqa-status-copy">
+              <span class="lbqa-status-label">Letterboxd session</span>
+              <span id="lbqa-session-detail" class="lbqa-status-detail">Checking open Letterboxd tabs...</span>
+            </div>
+            <span id="lbqa-session-badge" class="lbqa-pill lbqa-pill--neutral">Unverified</span>
+          </div>
+
+          <div class="lbqa-status-row">
+            <div class="lbqa-status-copy">
+              <span class="lbqa-status-label">Google integration</span>
+              <span id="lbqa-google-detail" class="lbqa-status-detail">Movie knowledge panels</span>
+            </div>
+            <span id="lbqa-google-badge" class="lbqa-pill lbqa-pill--neutral">Checking...</span>
+          </div>
+
+          <div class="lbqa-status-row">
+            <div class="lbqa-status-copy">
+              <span class="lbqa-status-label">Extension</span>
+              <span class="lbqa-status-detail">Google Search card injection</span>
+            </div>
+            <span id="lbqa-ext-badge" class="lbqa-pill lbqa-pill--neutral">Checking...</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="lbqa-card" aria-labelledby="lbqa-controls-heading">
+        <div class="lbqa-section-head">
+          <h2 id="lbqa-controls-heading" class="lbqa-section-title">Extension Controls</h2>
+        </div>
+
+        <div class="lbqa-control-row">
+          <div class="lbqa-control-copy">
+            <span id="lbqa-toggle-label" class="lbqa-control-title">Enable on Google Search</span>
+            <span id="lbqa-toggle-desc" class="lbqa-control-desc">
+              Show the QuickAdd card on Google movie panels. Letterboxd.com is unaffected.
+            </span>
+          </div>
+          <button
+            id="lbqa-toggle-btn"
+            class="lbqa-switch"
+            type="button"
+            role="switch"
+            aria-checked="true"
+            aria-labelledby="lbqa-toggle-label"
+          >
+            <span class="lbqa-switch-thumb" aria-hidden="true"></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="lbqa-card" aria-labelledby="lbqa-links-heading">
+        <div class="lbqa-section-head">
+          <h2 id="lbqa-links-heading" class="lbqa-section-title">Quick Links</h2>
+        </div>
+
+        <div class="lbqa-links">
+          <button
+            id="lbqa-link-letterboxd"
+            class="lbqa-link-btn"
+            type="button"
+            data-url="https://letterboxd.com/"
+          >
+            <span>Open Letterboxd</span>
+            <span class="lbqa-link-arrow" aria-hidden="true">&nearr;</span>
+          </button>
+
+          <button
+            id="lbqa-link-watchlist"
+            class="lbqa-link-btn"
+            type="button"
+            data-url="https://letterboxd.com/watchlist/"
+          >
+            <span>Open Watchlist</span>
+            <span class="lbqa-link-arrow" aria-hidden="true">&nearr;</span>
+          </button>
+
+          <button
+            id="lbqa-link-profile"
+            class="lbqa-link-btn"
+            type="button"
+            hidden
+          >
+            <span class="lbqa-link-main">
+              <span>Open Profile</span>
+              <span id="lbqa-link-profile-meta" class="lbqa-link-meta"></span>
+            </span>
+            <span class="lbqa-link-arrow" aria-hidden="true">&nearr;</span>
+          </button>
+        </div>
+      </section>
+
+      <footer class="lbqa-footer">
+        <span id="lbqa-version" class="lbqa-version">v1.0.0</span>
+        <span id="lbqa-description" class="lbqa-footer-desc">
+          Add Google-searched movies directly to your Letterboxd watchlist.
+        </span>
+      </footer>
+    </main>
+
+    <script src="../shared/constants.js"></script>
+    <script src="popup.js"></script>
+  </body>
+</html>

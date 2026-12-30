@@ -13,6 +13,8 @@
     CHECK_MOVIE: 'LBQA_CHECK_MOVIE',
     ADD_TO_WATCHLIST: 'LBQA_ADD_TO_WATCHLIST',
     OPEN_URL: 'LBQA_OPEN_URL',
+    GET_POPUP_STATUS: 'LBQA_GET_POPUP_STATUS',
+    SET_ENABLED: 'LBQA_SET_ENABLED',
     BRIDGE_PING: 'LBQA_BRIDGE_PING',
     BRIDGE_CHECK_METADATA: 'LBQA_BRIDGE_CHECK_METADATA',
     BRIDGE_ADD_FILM: 'LBQA_BRIDGE_ADD_FILM',
@@ -36,12 +38,17 @@
   const URLS = Object.freeze({
     ORIGIN: LETTERBOXD_ORIGIN,
     SIGN_IN: `${LETTERBOXD_ORIGIN}/sign-in/`,
+    WATCHLIST_GENERIC: `${LETTERBOXD_ORIGIN}/watchlist/`,
     FILM_BASE: `${LETTERBOXD_ORIGIN}/film/`,
     IMDB_BASE: `${LETTERBOXD_ORIGIN}/imdb/`,
     TMDB_BASE: `${LETTERBOXD_ORIGIN}/tmdb/`,
     SEARCH_FILMS_BASE: `${LETTERBOXD_ORIGIN}/search/films/`,
     METADATA_ENDPOINT: `${LETTERBOXD_ORIGIN}/ajax/letterboxd-metadata/`,
     ADD_FILMS_ENDPOINT: `${LETTERBOXD_ORIGIN}/watchlist/add-films/`,
+  });
+
+  const STORAGE_KEYS = Object.freeze({
+    ENABLED: 'lbqa_enabled',
   });
 
   const CACHE = Object.freeze({
@@ -69,6 +76,7 @@
     STATUS,
     URLS,
     CACHE,
+    STORAGE_KEYS,
     DEBUG,
     debugLog,
   });

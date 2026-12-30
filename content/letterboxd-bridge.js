@@ -105,6 +105,34 @@
     return null;
   }
 
+  function detectPageUsername(doc) {
+    for (const script of getScripts(doc)) {
+      const text = script.textContent || '';
+      const personMatch = text.match(/person\s*=\s*\{([\s\S]{0,400}?)\}/);
+      if (personMatch) {
+        const loggedInMatch = personMatch[1].match(/loggedIn\s*:\s*(true|false)/);
+        if (!loggedInMatch || loggedInMatch[1] !== 'true') {
+          return null;
+        }
+        const userMatch = personMatch[1].match(/username\s*:\s*["']([a-zA-Z0-9_-]{1,40})["']/);
+        if (userMatch) {
+          return userMatch[1];
+        }
+      }
+    }
+
+    if (typeof doc?.querySelector === 'function') {
+      const profileLink = doc.querySelector('.nav-account a[href^="/"], .js-nav-account a[href^="/"]');
+      const href = profileLink?.getAttribute?.('href') || '';
+      const match = href.match(/^\/([a-zA-Z0-9_-]{1,40})\/$/);
+      if (match && !['settings', 'activity', 'films', 'lists', 'pro'].includes(match[1].toLowerCase())) {
+        return match[1];
+      }
+    }
+
+    return null;
+  }
+
   function extractCsrfFromDocument(doc) {
     for (const script of getScripts(doc)) {
       const text = script.textContent || '';
@@ -526,13 +554,25 @@
       }
 
       if (message.type === MSG.BRIDGE_PING) {
+        const loggedIn = detectPageLoggedIn(doc);
         const pingPayload = {
           ok: true,
           ready: doc?.readyState ? doc.readyState !== 'loading' : true,
           isChallenge: isChallengeDocument(doc),
-          loggedIn: detectPageLoggedIn(doc),
+          loggedIn,
         };
-        constants.debugLog?.('letterboxd-bridge', 'BRIDGE_PING', pingPayload);
+        if (message.payload?.includeProfile === true && loggedIn === true) {
+          const username = detectPageUsername(doc);
+          if (username) {
+            pingPayload.username = username;
+          }
+        }
+        constants.debugLog?.('letterboxd-bridge', 'BRIDGE_PING', {
+          ok: pingPayload.ok,
+          ready: pingPayload.ready,
+          isChallenge: pingPayload.isChallenge,
+          loggedIn: pingPayload.loggedIn,
+        });
         return pingPayload;
       }
 
