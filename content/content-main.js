@@ -53,11 +53,12 @@
       },
     });
 
-    function buildViewFromResponse(res) {
+    function buildViewFromResponse(res, query = currentDetection?.query || null) {
       if (!res) {
         return {
           state: STATUS.ERROR,
           film: null,
+          query,
           message: 'No response from Letterboxd QuickAdd background worker.',
         };
       }
@@ -66,6 +67,7 @@
         return {
           state: STATUS.AUTH_REQUIRED,
           film: res.film || null,
+          query,
           message: res.message || 'Please sign in to Letterboxd.',
         };
       }
@@ -75,6 +77,7 @@
           return {
             state: STATUS.ERROR,
             film: null,
+            query,
             message:
               res.message ||
               'Could not verify film on Letterboxd. Click Retry to try again.',
@@ -83,6 +86,7 @@
         return {
           state: STATUS.CHALLENGE_REQUIRED,
           film: res.film,
+          query,
           message: res.message || 'Verify your browser session on this Letterboxd film page.',
         };
       }
@@ -91,6 +95,7 @@
         return {
           state: STATUS.NOT_FOUND,
           film: res.film || null,
+          query,
           message: res.message || 'Film not found on Letterboxd.',
         };
       }
@@ -99,6 +104,7 @@
         return {
           state: STATUS.LOW_CONFIDENCE,
           film: res.film || null,
+          query,
           message: res.message || '',
           confirmationDismissed: false,
         };
@@ -108,6 +114,7 @@
         return {
           state: STATUS.IN_WATCHLIST,
           film: res.film || null,
+          query,
           message: res.message || '',
           toast: res.alreadyInWatchlist
             ? {
@@ -125,6 +132,7 @@
         return {
           state: STATUS.ADDED,
           film: res.film || null,
+          query,
           message: res.message || '',
           toast: {
             kind: 'success',
@@ -140,6 +148,7 @@
         return {
           state: STATUS.WATCHED,
           film: res.film || null,
+          query,
           message: res.message || '',
         };
       }
@@ -148,6 +157,7 @@
         return {
           state: STATUS.READY,
           film: res.film || null,
+          query,
           message: '',
         };
       }
@@ -155,6 +165,7 @@
       return {
         state: STATUS.ERROR,
         film: res.film || null,
+        query,
         message: res.message || res.error || 'Could not reach Letterboxd.',
       };
     }
@@ -165,6 +176,7 @@
       currentView = {
         state: STATUS.CHECKING,
         film: { title: detection.query.title, year: detection.query.year },
+        query: detection.query,
         message: '',
       };
       ui.mountOrUpdate(detection, currentView);
@@ -189,12 +201,12 @@
         return;
       }
 
-      currentView = buildViewFromResponse(response);
+      currentView = buildViewFromResponse(response, detection.query);
       ui.mountOrUpdate(detection, currentView);
     }
 
     async function performAdd(film, { confirmedLowConfidence = false } = {}) {
-      if (!currentDetection || !film?.slug) {
+      if (!currentDetection || !film?.slug || currentView?.state === STATUS.ADDING) {
         return;
       }
       const token = ++requestCounter;
@@ -203,6 +215,7 @@
       currentView = {
         state: STATUS.ADDING,
         film,
+        query: currentDetection.query,
         message: '',
       };
       ui.mountOrUpdate(currentDetection, currentView);
@@ -224,7 +237,7 @@
         return;
       }
 
-      const nextView = buildViewFromResponse(response);
+      const nextView = buildViewFromResponse(response, currentDetection.query);
       debugLog('content-main', 'final UI status after add', {
         title: film.title,
         productionUid: film.productionUid,
@@ -234,7 +247,7 @@
         nextView.toast = {
           kind: 'error',
           text: nextView.message,
-          autoDismissMs: 5000,
+          autoDismissMs: 6000,
         };
       }
       currentView = nextView;

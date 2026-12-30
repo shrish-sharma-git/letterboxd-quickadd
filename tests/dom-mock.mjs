@@ -134,6 +134,7 @@ export class MockElement {
     this.shadowRoot = null;
     this._textContent = '';
     this.disabled = false;
+    this.hidden = false;
     this.type = '';
     this.title = '';
   }
@@ -193,6 +194,10 @@ export class MockElement {
 
   setAttribute(name, value) {
     this.attributes.set(name, String(value));
+  }
+
+  removeAttribute(name) {
+    this.attributes.delete(name);
   }
 
   getAttribute(name) {
@@ -321,6 +326,10 @@ export class MockDocument {
   }
 
   createElement(tag) {
+    return new MockElement(tag, this);
+  }
+
+  createElementNS(_ns, tag) {
     return new MockElement(tag, this);
   }
 
